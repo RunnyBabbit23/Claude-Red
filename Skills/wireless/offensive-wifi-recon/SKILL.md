@@ -38,8 +38,7 @@ The first phase of any wireless engagement. Build a complete picture of the airs
 | Atheros AR9271 (Alfa AWUS036NHA) | Solid 2.4 GHz monitor + injection | 802.11n only |
 | Realtek RTL8812AU (AWUS036ACH) | Dual-band, injection | Driver: aircrack-ng/rtl8812au |
 | MediaTek MT7612U (AWUS036ACM) | Stable dual-band | In-tree driver on modern kernels |
-| MediaTek MT7921AU | Wi-Fi 6 monitor (limited) | Patched drivers required |
-| AWUS036AXML / AXM | Wi-Fi 6E (6 GHz) | Bleeding edge — verify per release |
+| MediaTek MT7921AU (AWUS036AXML / AXM) | Wi-Fi 6/6E incl. 6 GHz, monitor + injection | In mainline (`mt7921u`) since kernel 5.18; good default choice |
 
 ```bash
 # Identify your radio
@@ -89,8 +88,10 @@ sudo airodump-ng wlan0mon --band abg
 # 5 GHz only (helps see UNII bands)
 sudo airodump-ng wlan0mon --band a
 
-# 6 GHz (requires 6E-capable adapter and updated airodump-ng)
-sudo airodump-ng wlan0mon --band ax
+# 6 GHz: airodump-ng --band only accepts a/b/g. Use Kismet, or hop explicit frequencies with -C
+# (exact 6 GHz support depends on adapter, driver and regulatory domain). 6 GHz APs are also
+# advertised in Reduced Neighbor Report (RNR) elements in 2.4/5 GHz beacons.
+sudo kismet -c wlan0mon
 
 # Hop only specific channels
 sudo airodump-ng wlan0mon -c 1,6,11,36,40,44,48
@@ -150,8 +151,9 @@ kismetdb_dump_devices --in capture.kismet --out devices.csv
 
 ```bash
 # Quick OUI lookup
-echo "AA:BB:CC" | wireshark-tools/manuf-lookup
-# Or check the airodump CSV's BSSID prefix against /usr/share/wireshark/manuf
+tshark -G manuf | grep -i '^AA:BB:CC'
+# (Wireshark 4.2+ compiles the OUI table in; older installs had /usr/share/wireshark/manuf.
+#  The ieee-data package's oui.txt also works.)
 ```
 
 Vendor identification informs:
