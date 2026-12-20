@@ -161,8 +161,9 @@ When an application computes a MAC as `H(secret || message)` using a Merkle-Damg
 Use hashpump to forge extended messages:
 
 ```bash
-# hashpumpy Python bindings
-pip install hashpumpy
+# hashpump/hashpumpy are unmaintained and often fail to build on current Python.
+# Prefer hash_extender (iagox86) or a pure-Python library such as hlextend.
+# Classic hashpump CLI syntax, for reference:
 
 # Forge an extended hash
 # Original signature, original data, data to append, key length
@@ -332,6 +333,13 @@ def brute_force_time_seed(known_output, time_window_start, time_window_end):
 ## Timing Side-Channel Attacks
 
 Timing attacks exploit data-dependent execution time in cryptographic comparisons. The classic target is byte-by-byte string comparison of MACs, tokens, or passwords.
+
+> Over a network, a sequential loop with a few samples per byte won't see a one-comparison
+> difference: jitter swamps it. To have a chance, send candidates in the same packet over one
+> HTTP/2 connection (Turbo Intruder's single-packet attack), compare candidates pairwise with many
+> samples, and pad hex MACs with valid hex characters, not `\x00`. The script below shows the
+> local-lab idea only; on live targets, a constant-time-comparison finding from code review is
+> usually the realistic report.
 
 ```python
 import requests

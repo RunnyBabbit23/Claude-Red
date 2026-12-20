@@ -52,7 +52,7 @@ curl -H "X-aws-ec2-metadata-token: $TOKEN" \
   http://169.254.169.254/latest/meta-data/iam/security-credentials/
 ```
 
-From SSRF, IMDSv2 was historically reachable when the SSRF allowed setting custom headers. Modern AWS denies SSRF without `Host: 169.254.169.254` and proper `PUT`-then-`GET` flow — SSRF in 2024+ rarely yields IMDSv2 unless the proxy reflects custom headers.
+From SSRF, IMDSv2 is reachable only when the SSRF lets you send a `PUT` (to get a token) and then a `GET` with the `X-aws-ec2-metadata-token` header. IMDSv2 also rejects requests carrying `X-Forwarded-For`, and its default hop limit of 1 blocks responses from crossing a container or proxy hop. Other credential sources: ECS tasks at `http://169.254.170.2$AWS_CONTAINER_CREDENTIALS_RELATIVE_URI`, Lambda in `/proc/self/environ`. In short — SSRF in 2024+ rarely yields IMDSv2 unless the proxy reflects custom headers.
 
 ### Privilege Escalation Paths
 
@@ -125,7 +125,7 @@ aws configservice put-delivery-channel ...  # Rare but devastating
 ### Detection Evasion
 
 - CloudTrail to multi-region with log file validation — disable validation if you have perms
-- GuardDuty findings can be muted via `update-findings-feedback` if you have the permission (rare in prod)
+- GuardDuty suppression primitives to check for (and detect): `create-filter --action ARCHIVE` suppression rules, trusted IP lists, and `update-detector` (disable or change data sources). `update-findings-feedback` only marks findings useful or not; it doesn't mute them
 - VPC Flow Logs only catch IP traffic; control-plane API calls are CloudTrail-only
 
 ---
@@ -159,10 +159,11 @@ curl -H "Metadata:true" \
 | Virtual Machine Contributor + Reader on KV | Run command on VM with MSI → KV | Secrets |
 | Custom role with `*/write` on RBAC | Edit role assignments | Self-elevate |
 | Logic App contributor | Edit workflow → privileged action | Indirect any action |
-| Automation Account contributor | RunBook with Run-As account | Run as RunAs identity |
+| Automation Account contributor | Runbook running as the account's managed identity (Run As accounts retired 30 Sep 2023) | Act as that managed identity |
 | AAD `Application Administrator` | Assign app to high-priv role | Cloud admin via app |
 | AAD `Cloud Application Administrator` | Same minus on-prem | Cloud admin |
-| AAD `Directory Synchronization Account` | DCSync via AAD Connect | All on-prem hashes |
+| Entra Connect server (on-prem `MSOL_` account) | That AD account holds DCSync rights | All on-prem hashes |
+| Entra `Directory Synchronization Accounts` role | Cloud-side sync identity; can write synced objects | Tamper with synced users and groups |
 | Privileged Authentication Administrator | Reset MFA / passwords for Globals | Global Admin reset |
 
 ```bash
