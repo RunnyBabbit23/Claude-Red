@@ -17,6 +17,10 @@ These techniques are for authorized testing only. Before acting on any step agai
 
 # Offensive Fuzzing
 
+## Hands-on labs
+
+Step-by-step labs (AFL++ on GStreamer and image parsers, corpus management, three FuzzTest labs, honggfuzz on TLS libraries, a syzkaller setup, and harnesses for a JSON parser and archive extractors) are in `references/labs.md` (~8k tokens). Read the lab that matches the target instead of the whole file.
+
 ## Fuzzer Types
 
 | Type | Coverage | Speed | Tools |
