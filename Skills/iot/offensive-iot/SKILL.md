@@ -290,7 +290,7 @@ Attack surface: characteristic write without auth, pairing downgrade ("Just Work
 ### Zigbee / Thread / Matter
 
 ```bash
-# Sniff with TI CC2531 / CC2540 / Sonoff Zigbee Dongle E
+# Sniff with TI CC2531 / CC2652, or a Sonoff Zigbee dongle (CC2540 is BLE-only)
 zbstumbler -i 0
 zbdump -c 11 -w zigbee.pcap
 
