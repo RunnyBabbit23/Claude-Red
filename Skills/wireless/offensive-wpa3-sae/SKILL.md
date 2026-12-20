@@ -1,6 +1,6 @@
 ---
 name: offensive-wpa3-sae
-description: "WPA3 / SAE (Simultaneous Authentication of Equals) attack methodology — transition-mode (mixed WPA2/WPA3) downgrade, Dragonblood side-channel attacks (CVE-2019-9494, 9495, 13377, 13456), SAE auth flooding for AP CPU exhaustion, Hash-to-Element (H2E) timing analysis, group downgrade, and 6 GHz / Wi-Fi 6E spec implications (PMF mandatory, no transition mode allowed). Use when target advertises WPA3-SAE or WPA3-Personal/Enterprise, or operates in 6 GHz where WPA3 + PMF are required by spec."
+description: "WPA3-Personal (SAE) and OWE testing: transition-mode downgrade with hostapd-mana or airbase-ng -Z 4 and half-handshake capture, Transition Disable checks, online guessing with wacker, Dragonblood side channels on unpatched implementations (correct CVE and fix-version table: hostapd 2.8, 2.9, 2.10; dragontime and dragondrain from dragondrain-and-time), SSID Confusion (CVE-2023-52424), and OWE transition-mode rogue APs. Use when a target network advertises SAE, transition mode or OWE."
 ---
 
 ## Scope and safety (read first)
@@ -20,153 +20,72 @@ These techniques are for authorized testing only. Before acting on any step agai
 
 WPA3 fixes the offline-handshake-cracking weakness of WPA2 by replacing the 4-way PSK exchange with SAE (a Dragonfly-derived password-authenticated key exchange). The straightforward offline crack disappears — but transition-mode misconfigurations and the original SAE implementation's side-channel leaks open new paths.
 
-## Quick Workflow
 
-1. Verify the target advertises WPA3 (RSN IE shows AKM SAE = 8)
-2. Check for transition-mode (mixed WPA2 + WPA3) — easiest path
-3. If pure WPA3, fingerprint the AP's hostapd version for Dragonblood applicability
-4. Side-channel timing or cache attacks if reachable
-5. Otherwise, accept that offline cracking isn't viable — pivot to other surfaces
+# SKILL: WPA3-Personal (SAE) and OWE
 
----
+> In-scope networks and clients only. Rogue APs and online guessing affect real users and can trigger lockouts: use them only where active testing is authorized. SAE commit flooding is a DoS test: run it only with explicit approval.
 
-## Transition-Mode Downgrade
+## What works against WPA3-Personal
 
-If the AP advertises both WPA2-PSK and WPA3-SAE (transition mode for mixed-client networks), older clients can be forced onto WPA2:
+SAE stops offline dictionary attacks on a captured handshake. Against patched equipment, the practical options are:
 
-```bash
-# Identify transition mode in beacon frames
-sudo airodump-ng wlan0mon -c <ch> --bssid <BSSID>
-# Encryption column shows WPA2 WPA3 (both)
-```
+1. **Transition-mode downgrade** (WPA2 and WPA3 on the same SSID): capture a WPA2 handshake and crack it offline.
+2. **Online guessing** of a weak passphrase.
+3. **Side channels** on unpatched implementations (Dragonblood).
+4. **Design issues** such as SSID Confusion (CVE-2023-52424), and the OWE transition weaknesses.
 
-Steps:
+## Recon
 
-1. Spoof a beacon advertising **only RSN-WPA2** with the same BSSID/SSID
-2. Client roams to your beacon, performs WPA2 4-way handshake
-3. Capture handshake exactly like `offensive-wpa2-psk`
+- Check the RSN element in beacons: AKM suite 8 is SAE, 2 is PSK; both together mean transition mode. MFP capable/required matters too.
+- Check the RSNX element for the H2E (hash-to-element) bit; the Wireshark field name varies between versions, so filter on the RSNX element and inspect it.
+- Note whether clients have previously connected to the network as WPA3 (they may refuse to downgrade).
 
-```bash
-# Use hostapd-mana or airbase-ng for the WPA2-only AP advertisement
-airbase-ng -e CorpWiFi -c 6 -W 1 wlan0mon
-# -W 1 enables WPA, configure for WPA2-only RSN element
-```
+## Transition-mode downgrade
 
-**Why this works:** WPA3-SAE clients fall back to WPA2-PSK if the AP only advertises WPA2 — there's no protected downgrade defense in transition mode. WPA3-only mode (no transition) blocks this.
+Run a WPA2-only AP with the same SSID (and the real channel), so that clients configured for the network connect with WPA2-PSK, then capture the handshake:
 
-**Mitigation defenders use:** WPA3-only networks (no WPA2). Wi-Fi 6E (6 GHz) mandates WPA3-only by spec.
+- **hostapd-mana** with WPA2-PSK and `mana_wpaout=<file>`, which writes captured handshakes in hashcat format. The client sends M2 even though it doesn't know whether your AP has the right PSK ("half-handshake").
+- **airbase-ng:** `airbase-ng -e <ESSID> -a <BSSID> -c <channel> -Z 4 wlan0mon` advertises WPA2/CCMP (`-Z 4`). Note that `-W 1` only sets the WEP flag and `-z` is WPA1.
 
-## Dragonblood (CVE-2019-9494 / 9495 / 13377 / 13456)
+Then crack it with hashcat mode 22000 (see `offensive-wpa2-psk`).
 
-Side-channel and downgrade attacks against the SAE Hunting-and-Pecking algorithm in pre-2.10 hostapd / wpa_supplicant.
+What stops the downgrade:
+- **Transition Disable** (WPA3 specification v3.0, December 2020): the AP tells clients to stop using WPA2 for this network;
+- clients that remember a network as WPA3-only;
+- 6 GHz, which is WPA3-only.
+Test it: does a client that has joined the real network once still connect to your WPA2 twin?
 
-### Cache-Based Side-Channel
+## Online guessing
 
-The original SAE password-element derivation iterates a variable number of times depending on the password and MAC. Cache hits leak the iteration count.
+SAE needs a live exchange per guess, so a weak passphrase can still be guessed online. **wacker** drives `wpa_supplicant` to try passwords against an AP. It's slow (seconds per guess) and visible in AP logs, and anti-clogging tokens slow it further under load. Use a short, agreed wordlist.
 
-```bash
-git clone https://github.com/vanhoefm/dragonblood
-cd dragonblood
+## Dragonblood (unpatched implementations)
 
-# Cache-based attack (requires co-located malicious code on target host — limited)
-python3 dragontime.py --bssid AA:BB:CC:DD:EE:FF --iface wlan0mon
-```
+From Vanhoef and Ronen (2019):
 
-### Timing Side-Channel
+| CVE | Issue | Fixed in |
+|---|---|---|
+| CVE-2019-9494 | SAE timing and cache side channels in password derivation (hunting and pecking) | hostapd / wpa_supplicant 2.8 (April 2019) |
+| CVE-2019-9495 | EAP-pwd cache side channel | 2.8 |
+| CVE-2019-9496 | SAE confirm handling crash (DoS) | 2.8 |
+| CVE-2019-13377 | Timing leak with Brainpool curves, introduced by the first fixes | 2.9 (August 2019) |
+| CVE-2022-23303 / CVE-2022-23304 | Remaining cache side channels in SAE and EAP-pwd | 2.10 (January 2022) |
 
-The same iteration count leaks via observable timing of the SAE commit phase from outside.
+Tools: `vanhoefm/dragondrain-and-time`, which provides two C programs (check its README for build steps and arguments):
+- **dragontime** measures the timing leak, which applies to MODP groups 22–24 and Brainpool curves, not the default group 19;
+- **dragondrain** floods an AP with SAE commit frames to exhaust its CPU (a DoS test).
+Turning the leaked timing information into a password needs the offline partitioning step (the Dragonblood project's `dragonforce`). H2E, mandatory on 6 GHz and supported by current equipment, removes the hunting-and-pecking leak entirely.
 
-```bash
-python3 dragontime.py --bssid AA:BB:CC:DD:EE:FF --iface wlan0mon --mode timing
-```
+`mdk4 a` sends open-system authentication frames, not SAE commits, so it doesn't trigger SAE's expensive computation. Use `dragondrain` for SAE DoS testing.
 
-### Downgrade to Weak Group
+## SSID Confusion (CVE-2023-52424)
 
-Some implementations accept SAE with the deprecated MODP group 5 if the client requests it. Combined with cache/timing side channels, this enables offline dictionary attack.
+Published in 2024, this design flaw lets an attacker trick a client into connecting to a **different network that uses the same credentials** (for example an untrusted network that shares a passphrase or 802.1X credentials with a trusted one), because the SSID isn't always bound to the authentication. Relevant where organizations reuse credentials across SSIDs. Mitigations: beacon protection, and not reusing credentials between SSIDs.
 
-```bash
-python3 dragondrain.py wlan0mon AA:BB:CC:DD:EE:FF
-```
+## OWE (Enhanced Open)
 
-### Patched Versions
+OWE encrypts open networks without authenticating the AP. **OWE transition mode** pairs a visible open SSID with a hidden OWE SSID. A rogue open AP with the same visible SSID gets clients that don't insist on OWE, and the whole evil-twin toolkit applies (`offensive-evil-twin`).
 
-| Implementation | Fixed |
-|---|---|
-| hostapd / wpa_supplicant | 2.10 (April 2022) |
-| Apple iOS / macOS | 2019 patches |
-| Windows | KB-batched 2019-2020 |
-| Embedded routers | Often unpatched — high hit rate on consumer SOHO |
+## Reporting
 
-## Hash-to-Element (H2E)
-
-WPA3 R2 introduced H2E to replace the iteration-leaky Hunting-and-Pecking. H2E is constant-time. If the AP advertises H2E in the RSNXE element, Dragonblood-class attacks don't apply.
-
-```bash
-# Wireshark filter
-wlan.rsnx.field.h2e
-```
-
-If H2E is present and required (no Hunting-and-Pecking fallback), only the spec is left to attack — abandon SAE attacks and pivot to other surfaces (PMF check, evil-twin via EAP if Enterprise, supply-chain via management frames).
-
-## SAE Auth Flooding (DoS)
-
-SAE's commit phase requires the AP to do heavy elliptic-curve work per association attempt. Floods can exhaust CPU on lower-end APs, denying service to legitimate clients.
-
-```bash
-sudo mdk4 wlan0mon a -a AA:BB:CC:DD:EE:FF -m -s 1024
-# Auth attack mode -a, multiple per second -s 1024
-```
-
-**This is a DoS — only with explicit authorization.** Modern enterprise APs use anti-clogging tokens to throttle SAE-flood attacks; consumer routers often don't.
-
-## 6 GHz / Wi-Fi 6E Implications
-
-The 6 GHz band (Wi-Fi 6E, channels 1–233 in the 5925–7125 MHz range) requires:
-
-- **WPA3-only** (no transition mode)
-- **PMF (802.11w) mandatory** (deauth/disassoc protected)
-- **OWE (Opportunistic Wireless Encryption)** for open networks
-
-Net effect: most pre-WPA3 attacks (deauth, transition-mode downgrade) don't apply on 6 GHz. Pure SAE side-channel, evil-twin, or out-of-band attacks remain viable.
-
-## Detection Considerations
-
-WPA3 is enterprise-defended much like WPA2 — WIDS catches:
-
-- Beacon spoofing (transition-mode downgrade) via fingerprint mismatch (IE order, vendor-specific, beacon timing)
-- SAE flood via association rate per source MAC
-- Repeated SAE commit failures (timing attack telemetry)
-
-Successful Dragonblood-class attacks against patched modern hostapd are unlikely. Consumer SOHO and embedded APs are still in scope.
-
-## Engagement Cheatsheet
-
-```bash
-# 1. Identify mode
-sudo airodump-ng wlan0mon -c <ch> --bssid <BSSID>
-# Encryption: WPA2 + WPA3 → transition; WPA3-only → SAE-only
-
-# 2. Transition-mode downgrade attempt
-sudo airbase-ng -e <ESSID> -c <ch> -W 1 -z 4 wlan0mon  # WPA2-RSN advertised only
-
-# 3. Wait for client roam, capture WPA2 handshake (handoff to offensive-wpa2-psk)
-
-# 4. If pure WPA3, fingerprint hostapd
-# (passive analysis of beacon IE order + version-specific behaviors)
-
-# 5. Run Dragonblood test scripts if pre-2.10 hostapd suspected
-python3 dragondrain.py wlan0mon <BSSID>
-python3 dragontime.py --bssid <BSSID> --iface wlan0mon
-
-# 6. Document residual viable attacks; pivot to evil-twin / EAP / RF if pure WPA3 R2
-```
-
----
-
-## Key References
-
-- Dragonblood: dragonblood.net (Vanhoef + Ronen)
-- IEEE 802.11-2020 (combined spec including WPA3)
-- WFA WPA3 Specification
-- hostapd 2.10 release notes
-- Source: https://github.com/SnailSploit/offensive-checklist/blob/main/wireless.md
+State the AP and client versions, whether transition mode or Transition Disable was in use, which test you ran, and the result (cracked passphrase, downgrade accepted by a given client). Fixes: WPA3-only where clients allow it (or Transition Disable), H2E, current firmware, and strong passphrases.
