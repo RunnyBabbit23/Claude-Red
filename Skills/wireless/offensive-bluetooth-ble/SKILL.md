@@ -63,13 +63,13 @@ Test every characteristic flagged read/write/notify:
 
 ```bash
 # Read all readable characteristics
-for h in $(gatttool -b <MAC> --primary | awk '{print $5}'); do
+for h in $(gatttool -b <MAC> --characteristics | sed -n 's/.*char value handle = \(0x[0-9a-f]*\).*/\1/p'); do
   echo "=== Handle $h ==="
   gatttool -b <MAC> --char-read --handle=$h
 done
 
 # Write to writable characteristics with crafted values
-gatttool -b <MAC> --char-write-req --handle=0x0010 --value=0x01
+gatttool -b <MAC> --char-write-req --handle=0x0010 --value=01   # bare hex, no 0x
 ```
 
 Common findings on consumer BLE devices:
@@ -100,7 +100,7 @@ bluetoothctl
 
 ```bash
 # TI CC1352-based: Sniffle (modern, multi-channel)
-sudo Sniffle -c 37,38,39 -o pairing.pcap
+python3 sniff_receiver.py -s /dev/ttyACM0 -m <MAC> -o pairing.pcap   # Sniffle's python_cli; -m follows one device
 
 # Ubertooth (older but well-supported)
 ubertooth-btle -f -c pairing.pcap

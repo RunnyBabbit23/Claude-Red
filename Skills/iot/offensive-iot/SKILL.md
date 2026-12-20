@@ -56,9 +56,10 @@ These techniques are for authorized testing only. Before acting on any step agai
 # Find baud rate
 for b in 9600 19200 38400 57600 115200 230400 460800 921600; do
   echo "=== $b ==="
-  timeout 5 minicom -b $b -D /dev/ttyUSB0 -C uart_$b.log
+  stty -F /dev/ttyUSB0 $b raw -echo                 # no TTY needed (minicom needs one)
+  timeout 5 cat /dev/ttyUSB0 > uart_$b.log
 done
-grep -l -E "U-Boot|Linux|Bootloader|console|login" uart_*.log
+grep -la -E "U-Boot|Linux|Bootloader|console|login" uart_*.log
 ```
 
 Look for: U-Boot console (often `Hit any key` countdown), Linux init messages, root shell on console, login prompt.
@@ -152,7 +153,7 @@ grep -r "dropbear\|sshd" rootfs/
 find rootfs -perm -4000 -type f
 
 # Vulnerable busybox / dropbear / openssl versions
-rootfs/bin/busybox 2>&1 | head -1
+strings rootfs/bin/busybox | grep -m1 'BusyBox v'   # don't execute firmware binaries on the host
 strings rootfs/sbin/dropbear | grep "Dropbear v"
 strings rootfs/usr/lib/libssl* | grep "OpenSSL "
 
@@ -168,7 +169,7 @@ GoAhead, Boa, mini_httpd — abandoned codebases, command injection on every oth
 # Disassemble a CGI
 file rootfs/www/cgi-bin/setup.cgi
 # Often plain ELF MIPS/ARM — analyze in Ghidra
-ghidra-headlessAnalyzer -import rootfs/www/cgi-bin/setup.cgi
+$GHIDRA/support/analyzeHeadless /tmp/ghidra-proj fw -import rootfs/www/cgi-bin/setup.cgi
 ```
 
 Common patterns:
@@ -340,7 +341,8 @@ c.write_register(40, 1, slave=1)    # No auth in the protocol
 
 ```bash
 # UDP/47808
-bacnet-stack/who-is 10.0.0.0/24
+bacwi -1                                            # bacnet-stack Who-Is broadcast (takes device-instance ranges, not CIDR)
+nmap -sU -p 47808 --script bacnet-info 10.0.0.0/24  # alternative
 # Read property without auth in many deployments
 ```
 
@@ -364,9 +366,11 @@ Snap7 library; PLC start/stop, DB read/write commands historically unauthenticat
 > On a multi-tenant vendor broker, other customers' messages are not yours to read. Prove cross-tenant access between two accounts and devices you own, stop at the first foreign message, and never publish to a topic for a device you don't own.
 
 ```bash
-mosquitto_sub -h target.broker -t '#' -v
-# # = wildcard, prints every retained message → secrets, sensor data, control topics
-mosquitto_pub -h target.broker -t cmd/lock/+/unlock -m '1'
+mosquitto_sub -h target.broker -t '#' -t '$SYS/#' -v
+# '#' matches every topic except $SYS (subscribe to that separately): retained messages,
+# sensor data, control topics. Wildcards are illegal when publishing: name a concrete topic,
+# and only one for a device you own.
+mosquitto_pub -h target.broker -t cmd/lock/<own-device-id>/unlock -m '1'
 ```
 
 Many cloud brokers don't restrict topic ACL by default — connect with empty creds, subscribe `#`, replay device commands.
