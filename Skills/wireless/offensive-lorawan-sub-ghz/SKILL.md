@@ -72,9 +72,9 @@ ABP devices have NwkSKey + AppSKey flashed at manufacture. Common flaws:
 - DevAddr predictability (sequential allocation)
 
 ```bash
-# If you have NwkSKey + AppSKey + DevAddr, decode/inject with lorawan-test-tools
-git clone https://github.com/IoTsec/loraserver-attack-tools
-python lora_inject.py --nwkskey <NWKS> --appskey <APPS> --devaddr <ADDR>
+# If you have NwkSKey + AppSKey + DevAddr, decode and craft frames with IOActive's
+# LoRaWAN Auditing Framework (https://github.com/IOActive/laf). Read its README for the
+# current tools and options; transmit only to in-scope devices and gateways.
 ```
 
 ### Frame Counter Replay

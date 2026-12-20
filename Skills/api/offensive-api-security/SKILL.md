@@ -73,7 +73,8 @@ while read -r uuid; do
 done < collected_uuids.txt
 ```
 
-Test across HTTP methods -- an endpoint may enforce authorization on GET but not on PUT or DELETE:
+Test across HTTP methods -- an endpoint may enforce authorization on GET but not on PUT or DELETE.
+Use IDs that belong to your own second test account (user 1002 / order 5001 below), never a real user's:
 
 ```bash
 for method in GET PUT PATCH DELETE; do
@@ -169,7 +170,9 @@ sys.stdout.write(json.dumps(payload))
 Broken Function Level Authorization (BFLA) occurs when low-privilege users can invoke administrative API functions. Mass assignment exploits occur when the API binds client-supplied data directly to internal object properties.
 
 ```bash
-# BFLA: Test admin endpoints with regular user token
+# BFLA: Test admin endpoints with regular user token.
+# Probe state-changing admin routes with GET/OPTIONS first; send DELETE/PUT/POST only against
+# objects your own second test account owns, so a real bug doesn't destroy someone else's data.
 admin_endpoints=(
   "GET /api/v1/admin/users"
   "POST /api/v1/admin/users"

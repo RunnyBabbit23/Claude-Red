@@ -189,9 +189,9 @@ cloudflared access tcp --hostname mgmt.internal-ops.example.com --url 127.0.0.1:
 
 ### VPS and TLS Certificates
 
-Use VPS providers that accept cryptocurrency or prepaid cards for attribution
-resistance. Avoid providers that share infrastructure details freely with law
-enforcement without due process. Always use valid TLS certificates from a public CA;
+Keep engagement infrastructure separate from corporate identity so the blue team
+can't trivially attribute it, but disclose every domain, IP and provider to the
+client's control group (white cell). Always use valid TLS certificates from a public CA;
 self-signed certificates are trivially fingerprinted by network monitoring.
 
 ```bash
@@ -323,7 +323,7 @@ ATT&CK Defense Evasion (TA0005).
 Separate your red team identity from your real identity and from other engagements:
 
 - Use dedicated VPN or Tor for all engagement-related browsing and registration.
-- Register domains and VPS under engagement-specific pseudonyms with disposable email addresses.
+- Register domains and VPS under engagement-specific accounts (not personal ones), and record them in the engagement log shared with the client's control group.
 - Never reuse infrastructure, domains, or tooling across engagements.
 - Strip metadata from all files before delivery (EXIF from images, author info from Office documents, build paths from compiled binaries).
 

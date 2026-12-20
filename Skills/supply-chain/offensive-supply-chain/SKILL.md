@@ -166,6 +166,11 @@ Typosquatting relies on developers mistyping package names during installation.
 You register packages with names that are common misspellings, hyphen/underscore
 variants, or pluralization differences of popular packages.
 
+> Don't publish typosquats of public packages: they hit arbitrary third parties, break
+> registry terms of service, and are out of scope on nearly every program. By default, report
+> the claimable names. Publish only with explicit written client authorization, and only for
+> the client's own package names, with the safe-callback PoC below.
+
 ```bash
 # Generate typosquat candidates for a target package
 target="requests"
@@ -459,16 +464,13 @@ git log --show-signature -5
 # Unsigned commits mean a compromised account can push without detection
 ```
 
-```bash
-# After gaining maintainer access, inject a subtle backdoor
-# Modify a rarely-reviewed utility function
-git checkout -b patch-perf-improvement
-# Edit a deeply nested file
-# Commit with a benign-looking message
-git commit -m "perf: optimize string comparison for edge cases"
-git push origin patch-perf-improvement
-# Create a PR and merge quickly before review
-```
+Never push code to a real upstream project, even with a valid maintainer account found during testing.
+Report the weakness instead, with evidence like this:
+
+- Maintainers without 2FA, or whose email domain has expired and can be re-registered
+- Branch protection missing on the default branch, or reviews not required before merge
+- Release artifacts that aren't signed, or signatures nobody verifies downstream
+- CI that publishes on push without a human approval step
 
 ---
 

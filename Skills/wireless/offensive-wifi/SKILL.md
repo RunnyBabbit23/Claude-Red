@@ -321,8 +321,11 @@ sudo iw reg set US
 # 2. Recon (do not deauth yet)
 sudo airodump-ng wlan0mon --band abg --write recon
 
-# 3. PMKID sweep (passive)
-sudo hcxdumptool -i wlan0mon -o pmkid.pcapng --enable_status=1
+# 3. PMKID capture (ACTIVE: hcxdumptool attacks every AP and client it hears unless filtered)
+# hcxdumptool 6.3+: build a BPF filter for the in-scope BSSID, then capture with it.
+# Check `hcxdumptool --help` for your version; never run it without a scope filter.
+sudo tcpdump -s 65535 -y IEEE802_11_RADIO wlan addr3 <AP_BSSID> or wlan addr2 <AP_BSSID> -ddd > scope.bpf
+sudo hcxdumptool -i wlan0 -w pmkid.pcapng --bpf=scope.bpf
 
 # 4. Targeted capture if PMKID empty
 sudo airodump-ng -c <ch> --bssid <AP> -w cap wlan0mon &

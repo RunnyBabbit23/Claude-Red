@@ -324,6 +324,8 @@ Bug bounty triagers are time-pressured and skeptical. Adjust:
 
 A good bounty report is read in 2 minutes and reproduced in 5. A bad one bounces with "more info."
 
+**For agents:** write drafts only. Submitting a report to a platform or sending it to a client is the user's action: never do it without their explicit go-ahead. Don't host PoCs or evidence on public pastes, gists or videos; use the platform's attachments.
+
 ---
 
 ## Retest & Closeout

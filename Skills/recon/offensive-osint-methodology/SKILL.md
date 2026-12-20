@@ -43,6 +43,8 @@ Pick the sections that match the target and what you've found so far; this is a 
 
 ### Create a Sock Puppet
 
+> Operator task. The human investigator sets up and runs research accounts; an AI agent never creates accounts, personas or phone numbers, and never posts or messages people. Person-level OSINT needs a written red-team or social-engineering scope: on a bug bounty, research only the organization's assets.
+
 - Fake account that cannot be linked to you
 - Build a posting history (post stuff, etc.)
 - Resources

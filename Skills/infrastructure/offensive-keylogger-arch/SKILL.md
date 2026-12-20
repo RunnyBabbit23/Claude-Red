@@ -188,8 +188,6 @@ its a syscall so you can use your favorite \*gate technique on it
 
 # Novel research
 
-Now... that's all stuff that can be figured out by anyone determined
-for the unique research... contact me @ lovestrangekz on tg, everything has a price :]
 
 
 ---
@@ -203,6 +201,3 @@ Ideas that were abandonned:
 
 ---
 
-lovestrange @ [TeamKavkaz](https://t.me/teamkavkaz25)
-join our channel for more
-hackerz 4 lyfe

@@ -140,6 +140,8 @@ These techniques are for authorized testing only. Before acting on any step agai
 
 ## Breach & Leak Data
 
+> Leaked credentials are report-only unless the program or rules of engagement explicitly allow validating them. Never log in with them, and don't download breach dumps without the user's go-ahead. Every third-party lookup discloses the target to that service, so keep person-level data to the minimum the scope allows.
+
 - [Have I Been Pwned](https://haveibeenpwned.com/) — Breach lookup; Pwned Passwords API (k-anonymity)
 - [Dehashed](https://dehashed.com/) — Credential search
 - [IntelX](https://intelx.io/) — Data intelligence

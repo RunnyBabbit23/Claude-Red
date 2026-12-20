@@ -115,11 +115,11 @@ For LE Legacy Pairing with Just Works, crackle recovers the LTK in seconds. For 
 ## Active MITM During Pairing
 
 ```bash
-# btproxy / mirage-action-with-mitm — relay between device and victim's phone
-mirage-action-with-mitm
-# Or:
-git clone https://github.com/Charmve/btproxy
-sudo python btproxy.py
+# BLE MITM relay between the device and its phone app: Mirage's ble_mitm module needs
+# two adapters (check `mirage ble_mitm --help` / the Mirage docs for current parameters).
+# WHAD, btlejuice and GATTacker are alternatives. Use only against devices in scope.
+sudo mirage ble_mitm
+# (btproxy is a Bluetooth Classic tool, not BLE; don't clone-and-run unverified forks)
 ```
 
 If pairing is Just Works, you become the legitimate peer for both sides — read/modify GATT operations in real time.

@@ -81,6 +81,8 @@ sudo dnsmasq -C /tmp/dnsmasq.conf -d
 ## KARMA — Universal Probe Response
 
 ```bash
+# KARMA/MANA answers every probing device nearby, bystanders included. Always restrict
+# it to in-scope clients: mana_macacl=1 plus accept_mac_file=<in-scope client MACs>.
 # hostapd-mana with KARMA mode enabled (mana_mode=1)
 cat > /tmp/karma.conf <<EOF
 interface=wlan0
@@ -181,7 +183,7 @@ iOS, recent Android, and Windows 11 randomize MACs per network. They still leak 
 - 802.11 IE order (manufacturer fingerprint)
 
 ```bash
-# Cluster probes to track devices across MACs
+# Cluster probes to track devices across MACs (hcxdumptool is active: filter to scope)
 hcxdumptool -i wlan0mon --enable_status=15 --rds=2
 # Analyze with hcxhash2cap / wifite-style fingerprinting
 ```

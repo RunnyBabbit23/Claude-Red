@@ -199,7 +199,7 @@ sequenceDiagram
 
     Note over Attacker,CallbackServer: Phase 3: Bypass Testing
 
-    Attacker->>WebApp: Request with Obfuscated URL<br>(http://127.0.0.1.attacker.com)
+    Attacker->>WebApp: Request with Obfuscated URL<br>(http://127.0.0.1.attacker.example)
     WebApp->>CallbackServer: Makes request due to parser confusion
     CallbackServer->>Attacker: Log notification of successful bypass
 ```
@@ -222,7 +222,7 @@ sequenceDiagram
   ```
 - **DNS Spoofing**: Register expired domains from allowlist
 - **Subdomain Takeover**: Control subdomains of allowed domains
-- **Path Traversal**: `https://allowed-domain.com@evil.com`
+- **Path Traversal**: `https://allowed-domain.com@evil.example`
 
 ### Denylist Bypasses
 
@@ -242,7 +242,7 @@ sequenceDiagram
   ```
 - **Domain Resolutions**:
   ```
-  http://localhost.evil.com/ (when attacker controls evil.com DNS)
+  http://localhost.evil.example/ (when attacker controls evil.example DNS)
   http://spoofed-domain/ (with modified /etc/hosts)
   ```
 - **URL Encoding Tricks**:
@@ -275,7 +275,7 @@ flowchart TD
     C2 --> C2b["[::127.0.0.1]"]
 
     C --> C3[Domain Tricks]
-    C3 --> C3a[localhost.evil.com]
+    C3 --> C3a[localhost.evil.example]
     C3 --> C3b[spoofed-domain]
 
     C --> C4[Encoding Tricks]
@@ -315,7 +315,7 @@ flowchart TD
   ```
 - **Filter Bypass**:
   ```
-  0://evil.com:80;http://google.com:80/
+  0://evil.example:80;http://google.com:80/
   ```
 - **Enclosed Alphanumerics**: Using special Unicode characters that look like regular characters
   ```

