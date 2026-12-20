@@ -1,6 +1,6 @@
 ---
 name: offensive-api-security
-description: "Comprehensive API security testing methodology covering REST, gRPC, and WebSocket attack surfaces. Addresses the full OWASP API Security Top 10 2023 including BOLA/IDOR, broken authentication, excessive data exposure, rate limiting bypass, BFLA, mass assignment, SSRF, and security misconfiguration. Includes REST-specific attacks such as HTTP verb tampering, content-type switching, and parameter pollution. Covers gRPC exploitation through protobuf interception, reflection API enumeration, and metadata injection. Addresses WebSocket vulnerabilities including origin bypass, message injection, and cross-site WebSocket hijacking. Provides tooling guidance for Burp Suite, Postman, grpcurl, websocat, and mitmproxy. Each technique includes detection signatures and defensive indicators so you understand what artifacts your testing leaves behind. Designed for authorized penetration testing engagements against API-driven architectures."
+description: "Comprehensive API security testing methodology covering REST, gRPC, and WebSocket attack surfaces. Addresses the OWASP API Security Top 10 2023 including BOLA/IDOR, broken authentication, broken object property level authorization (excessive data exposure and mass assignment), unrestricted resource consumption, BFLA, sensitive business flows, SSRF, security misconfiguration, inventory management, and unsafe consumption of third-party APIs. Includes REST-specific attacks such as HTTP verb tampering, content-type switching, and parameter pollution. Covers gRPC exploitation through protobuf interception, reflection API enumeration, and metadata injection. Addresses WebSocket vulnerabilities including origin bypass, message injection, and cross-site WebSocket hijacking. Provides tooling guidance for Burp Suite, Postman, grpcurl, websocat, and mitmproxy. Each technique includes detection signatures and defensive indicators so you understand what artifacts your testing leaves behind. Designed for authorized penetration testing engagements against API-driven architectures."
 ---
 
 ## Scope and safety (read first)
@@ -30,7 +30,9 @@ You are conducting authorized security assessments against API-driven applicatio
 7. Test gRPC-specific vectors: reflection enumeration, metadata injection, protobuf manipulation.
 8. Evaluate WebSocket security: origin validation, message integrity, CSWSH.
 9. Check for SSRF via URL-accepting parameters and webhook configurations.
-10. Document findings with reproduction steps and severity ratings.
+10. API6 (sensitive business flows): find flows that hurt the business when automated (signup, checkout, referral, booking) and check for anti-automation; see offensive-business-logic.
+11. API10 (unsafe consumption): find data the API takes from third-party APIs or webhooks and test it as untrusted input (injection, redirects, oversized responses).
+12. Document findings with reproduction steps and severity ratings.
 
 ---
 
@@ -377,7 +379,7 @@ import asyncio, websockets, json
 
 async def test_ws_injection(url, token):
     headers = {"Cookie": f"session={token}"}
-    async with websockets.connect(url, extra_headers=headers) as ws:
+    async with websockets.connect(url, additional_headers=headers) as ws:  # websockets >= 14; older: extra_headers
         test_payloads = [
             json.dumps({"type": "message", "content": "hello"}),
             json.dumps({"type": "message", "content": "hello", "user_id": "1002"}),
