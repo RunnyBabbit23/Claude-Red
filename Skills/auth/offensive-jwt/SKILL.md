@@ -121,20 +121,20 @@ JWT Vulnerabilities
 **Android:**
 - `SharedPreferences`: Check if world-readable; location `/data/data/<package>/shared_prefs/`
 - Keystore extraction: root device or exploit app
-- Backup extraction: `adb backup -f backup.ab <package>` (if `allowBackup=true`)
+- Backup extraction: `adb backup -f backup.ab <package>` (if `allowBackup=true`; ignored for apps targeting Android 12+, which exclude app data from adb backup)
 - Tools: Frida, objection, MobSF
 
 **iOS:**
-- Keychain: Check `kSecAttrAccessible` — `kSecAttrAccessibleAlways` is insecure
+- Keychain: Check `kSecAttrAccessible` — `kSecAttrAccessibleAlways` (deprecated since iOS 12) and `AfterFirstUnlock` without `ThisDeviceOnly` are the weak classes
 - iTunes/Finder backup extraction: *encrypted* backups include Keychain items (except `ThisDeviceOnly` ones); unencrypted backups keep them wrapped with a device key
 - Jailbreak + Keychain-Dumper for full extraction
-- Tools: Frida, objection, idb
+- Tools: Frida, objection
 
 **React Native / Hybrid:**
 - `AsyncStorage` stored in plain text (Android SQLite DB, iOS plist); no encryption by default
 
 ```bash
-# Android — check SharedPreferences
+# Android — check SharedPreferences (run-as works only on debuggable builds; otherwise needs root)
 adb shell "run-as com.target.app cat /data/data/com.target.app/shared_prefs/auth.xml"
 
 # iOS — extract from backup

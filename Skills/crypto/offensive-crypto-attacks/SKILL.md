@@ -146,6 +146,8 @@ def byte_at_a_time_ecb(oracle_func, block_size=16):
             if test_block == target_block:
                 recovered += bytes([byte_val])
                 break
+        else:
+            break  # no candidate matched: we've hit the padding, so the secret is complete
 
     return recovered
 ```
@@ -226,6 +228,7 @@ Exploit small public exponent (e=3) when the plaintext is short enough that `m^e
 
 ```python
 from Crypto.PublicKey import RSA
+import gmpy2
 from gmpy2 import iroot
 
 def small_exponent_attack(ciphertext_int, e, n):
@@ -277,7 +280,7 @@ if roots:
 
 Applications that seed random number generators from predictable sources -- timestamps, PIDs, low-entropy pools -- produce predictable outputs.
 
-Recover MT19937 (Mersenne Twister) internal state from 624 consecutive 32-bit outputs:
+Recover MT19937 (Mersenne Twister) internal state from 624 consecutive **raw 32-bit** outputs. Caveats: Python's `random.random()` consumes two 32-bit outputs per float and `randrange`/`randint` use rejection sampling, so the observed values map to the state less directly; PHP's `mt_rand()` returns 31 bits (it drops one). Tools: `randcrack` (Python `getrandbits`), `php_mt_seed` (recover PHP `mt_rand` seeds).
 
 ```python
 def untemper(y):

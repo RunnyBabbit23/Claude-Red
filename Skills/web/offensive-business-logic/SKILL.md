@@ -281,8 +281,8 @@ Logic checks that read state, then act on state, are TOCTOU-vulnerable. (Also se
 | Token reuse | One captcha solve, replay token across many requests |
 | Endpoint mirror | `/api/v1/login` rate-limited, `/api/v2/login` not |
 | Header rotation | `X-Forwarded-For: <random>` resets per-IP counter |
-| HTTP/2 stream multiplexing | Each stream counted as same conn → window only |
-| Method/case variation | `POST /Login` vs `POST /login` keyed differently in cache |
+| HTTP/2 multiplexing | Many requests sent as streams on one connection; limiters that count connections, not requests, see only one |
+| Method/case variation | `POST /Login` vs `POST /login` counted under different rate-limiter keys |
 
 ### Device Fingerprint / Velocity
 
@@ -363,7 +363,7 @@ Refresh token endpoint that doesn't check the original token's expiry → indefi
 
 Single-axis findings are interesting; **chains** are payouts.
 
-**Example chain (real, paid bounty):**
+**Example chain (illustrative):**
 1. Coupon stacking allows `100% off` × 2 → negative total
 2. Negative total → store credit issued (refund of "overpayment")
 3. Store credit transferable to gift card

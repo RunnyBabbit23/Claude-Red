@@ -18,7 +18,7 @@ These techniques are for authorized testing only. Before acting on any step agai
 
 # WPS PIN Attacks
 
-WPS converts an 8-digit PIN into the network PSK via the M3/M4 message exchange. The PIN is split into 4-digit + 3-digit halves (the 8th digit is a checksum), giving only 11,000 effective combinations — and on vulnerable chipsets, the offline Pixie Dust attack recovers the PIN in seconds without ever sending an online attempt.
+WPS converts an 8-digit PIN into the network PSK through the registration protocol: the AP proves knowledge of each PIN half in M4 and M6, and the credentials arrive in M7. The PIN is split into 4-digit + 3-digit halves (the 8th digit is a checksum), giving only 11,000 effective combinations — and on vulnerable chipsets, the offline Pixie Dust attack recovers the PIN in seconds without ever sending an online attempt.
 
 ## Quick Workflow
 

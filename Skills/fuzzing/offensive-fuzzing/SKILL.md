@@ -25,13 +25,13 @@ Step-by-step labs (AFL++ on GStreamer and image parsers, corpus management, thre
 
 | Type | Coverage | Speed | Tools |
 |------|----------|-------|-------|
-| BlackBox | Poor | Fast | Peach, Boofuzz |
+| BlackBox | Poor | Fast | Boofuzz, Radamsa |
 | GreyBox | Good | Fast | AFL++, Honggfuzz, libFuzzer, WinAFL |
 | Snapshot | Good | Fastest | Nyx, wtf, Snapchange |
-| WhiteBox | Best | Slow | KLEE, QSYM, SymSan |
+| WhiteBox | Best | Slow | KLEE, SymCC, SymSan |
 | Ensemble | Best | Fast | AFL++ + Honggfuzz + libFuzzer |
 
-**GreyBox sub-variants:** Directed (AFLGo, UAFuzz), Grammar (AFLSmart, Tlspuffin), Concolic (QSYM, Driller), Kernel (syzkaller, kAFL, wtf).
+**GreyBox sub-variants:** Directed (AFLGo, UAFuzz), Grammar (AFLSmart, Tlspuffin), Concolic (SymCC/SymQEMU, Driller), Kernel (syzkaller, kAFL, wtf).
 
 ## Core Workflow
 
@@ -75,7 +75,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
 
 **Honggfuzz HF_ITER (persistent mode — preferred for large targets):**
 ```cpp
-#include "honggfuzz.h"
+// Build with hfuzz-clang/hfuzz-clang++; HF_ITER is provided by libhfuzz
+extern "C" void HF_ITER(uint8_t** buf, size_t* len);
 int main(int argc, char** argv) {
     initialize_target(); // runs once
     for (;;) {
@@ -96,7 +97,7 @@ while (__AFL_LOOP(10000)) {
 }
 ```
 
-**macOS IPC (Mach message fuzzing):**
+**Calling a library function in-process (macOS), as the base of a harness:**
 ```c
 void *lib_handle = dlopen("libexample.dylib", RTLD_LAZY);
 pFunction = dlsym(lib_handle, "DesiredFunction");
@@ -149,7 +150,7 @@ If progress stalls:
 - Enable CmpLog: `-c ./target.cmplog` on AFL++ secondaries (`-c 0` only if the main binary itself is CmpLog-instrumented)
 - Add dictionary: `-x dict.txt`, or build with `AFL_LLVM_DICT2FILE=/abs/path/dict.txt` (or LTO mode's auto-dictionary)
 - Switch to directed fuzzing (AFLGo) targeting specific BBs/functions
-- Use concolic assistance (QSYM, Driller) on hard branches
+- Use concolic assistance (SymCC with AFL++, Driller) on hard branches
 - Snapshot the target to increase exec/s
 - `AFL_MAP_SIZE=1048576`, `-L 0` for MOpt scheduler
 
@@ -183,7 +184,6 @@ MSAN_OPTIONS=poison_in_dtor=1   # origin tracking is a build flag: -fsanitize-me
 | Uninitialized reads | MSan |
 | Concurrency | TSan |
 | Undefined behavior | UBSan |
-| Type safety | TypeSan |
 | Heap hardening | Scudo Hardened Allocator |
 | Logic bugs | Differential / idempotency oracles |
 | Kernel memory | KASAN, KMSAN, KCSAN |
@@ -205,13 +205,14 @@ MSAN_OPTIONS=poison_in_dtor=1   # origin tracking is a build flag: -fsanitize-me
   "target": "linux/arm64",
   "http": ":56700",
   "workdir": "/path/to/workdir",
+  "syzkaller": "/path/to/syzkaller",
   "kernel_obj": "/path/to/kernel",
   "image": "/path/to/rootfs.ext3",
   "sshkey": "/path/to/id_rsa",
   "procs": 8,
   "enable_syscalls": ["openat$module_name", "ioctl$IOCTL_CMD", "mmap"],
   "type": "qemu",
-  "vm": { "count": 4, "cpu": 2, "mem": 2048 }
+  "vm": { "count": 4, "cpu": 2, "mem": 2048, "kernel": "/path/to/kernel/arch/arm64/boot/Image" }
 }
 ```
 
@@ -255,7 +256,7 @@ DeviceIoControl(hDev, ioctlCode, inputBuf, inputLen, outBuf, outLen, &ret, NULL)
 - Monitor: `DRIVER_VERIFIER_DETECTED_VIOLATION (0xc4)`, `IRQL_NOT_LESS_OR_EQUAL (0xa)`
 - WinDbg: `.symfix; !analyze -v; k; !heap -p -a @rax`
 
-**Cross-platform mpengine.dll on Linux (loadlibrary + HF_ITER + Intel PT):**
+**Cross-platform mpengine.dll on Linux (loadlibrary + HF_ITER + Intel PT) — historical:** loadlibrary is 32-bit only and may not load current engine builds; treat this as a pattern for loading Windows DLLs on Linux, not a ready harness.
 ```cpp
 // Bypass Lua VM to avoid stability issues
 insert_function_redirect((void*)luaV_execute_address, my_lua_exec, HOOK_REPLACE_FUNCTION);
@@ -282,7 +283,7 @@ Focus unsafe blocks on: `Vec::from_raw_parts`, unchecked indexing, `transmute` s
 
 ### Embedded / Binary-Only
 
-- **LibAFL**: Modular Rust framework; Unicorn engine, snapshot module, LBRFeedback (zero-instrumentation on Intel), SAND decoupled sanitization
+- **LibAFL**: Modular Rust framework; Unicorn engine, snapshot module, hardware-trace and binary-only feedback options
 - **Retrowrite / QASAN**: Binary rewriting for coverage + ASan without source
 - **Nautilus**: Grammar-based fuzzing for structured formats
 
@@ -292,8 +293,8 @@ Focus unsafe blocks on: `Vec::from_raw_parts`, unchecked indexing, `transmute` s
 - **Python**: [Atheris](https://github.com/google/atheris) (CPython native extension fuzzing)
 - **Rust**: `cargo-fuzz` or `honggfuzz-rs`
 - **JS engines**: Fuzzilli with extended instrumentation (`__builtin_return_address(0)` for PC tracking)
-- **Wasm runtimes**: `wasmtime-fuzz`, `wafl` for differential fuzzing across V8/Wasmer/Wasmtime
-- **Smart contracts**: Echidna, Foundry-fuzz (Solidity); Move-Fuzz (Aptos/Sui)
+- **Wasm runtimes**: the runtimes' own cargo-fuzz targets (Wasmtime's `fuzz/` directory includes differential fuzzing against other engines)
+- **Smart contracts**: Echidna, Medusa, Foundry fuzz and invariant tests (Solidity)
 
 ## CI/CD Integration
 

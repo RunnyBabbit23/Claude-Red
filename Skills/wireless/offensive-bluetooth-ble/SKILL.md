@@ -34,10 +34,10 @@ BLE devices communicate via GATT — a hierarchy of services, characteristics, a
 
 ```bash
 # bettercap (interactive)
-sudo bettercap -eval "ble.recon on; events.show 60; ble.show"
+sudo bettercap -eval "ble.recon on; sleep 10; ble.show"
 
 # Or, attach to a known-MAC device
-sudo bettercap -eval "ble.recon on; ble.enum AA:BB:CC:DD:EE:FF"
+sudo bettercap -eval "ble.recon on; sleep 10; ble.enum AA:BB:CC:DD:EE:FF"   # enum needs the device seen first
 
 # bluetoothctl
 bluetoothctl
@@ -46,7 +46,9 @@ bluetoothctl
 > menu gatt
 > list-attributes
 
-# gatttool (deprecated but still works)
+# Preferred: bluetoothctl (then: scan le, connect <MAC>, menu gatt, list-attributes,
+# select-attribute <uuid>, read) or a short Python bleak script.
+# gatttool is deprecated in BlueZ and missing from some distro builds:
 gatttool -b AA:BB:CC:DD:EE:FF -I
 > connect
 > primary           # list services
@@ -130,7 +132,8 @@ For vendor-defined characteristics, the format is in the app:
 
 ```bash
 # Pull APK
-adb pull /data/app/com.vendor.app/base.apk
+adb shell pm path com.vendor.app        # modern Android uses a randomized /data/app/~~.../ directory
+adb pull "$(adb shell pm path com.vendor.app | head -1 | sed 's/^package://' | tr -d '\r')" base.apk
 
 # Decompile
 jadx -d app_src base.apk
@@ -153,7 +156,7 @@ Hand off to `offensive-mobile` for deeper companion analysis.
 
 ### Cars (BLE Phone-as-Key)
 
-- Relay attacks (extending range with two SDR-equipped relays, see Tesla research 2022)
+- Relay attacks (link-layer relay between two BLE development boards, as in NCC Group's 2022 Tesla phone-as-key research)
 - Pairing-state machine flaws
 
 ### Medical Devices
@@ -176,10 +179,10 @@ Hand off to `offensive-mobile` for deeper companion analysis.
 
 ```bash
 # 1. Discover
-sudo bettercap -eval "ble.recon on; events.show 60"
+sudo bettercap -eval "ble.recon on; sleep 10; ble.show"
 
 # 2. Connect + enum GATT
-sudo bettercap -eval "ble.enum <MAC>"
+sudo bettercap -eval "ble.recon on; sleep 10; ble.enum <MAC>"
 
 # 3. Probe every characteristic for unauth read/write
 for h in <handles>; do gatttool -b <MAC> --char-read --handle=$h; done

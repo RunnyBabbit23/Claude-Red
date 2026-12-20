@@ -47,7 +47,7 @@ wireshark eap_capture-01.cap
 | 13 | EAP-TLS | Client + server certs |
 | 17 | LEAP | (legacy, weak) |
 | 21 | EAP-TTLS | MSCHAPv2 / PAP / CHAP / GTC |
-| 25 | PEAP | MSCHAPv2 (PEAPv0/MS) / GTC (PEAPv0/Cisco) |
+| 25 | PEAP | MSCHAPv2 (PEAPv0, Microsoft) / GTC (PEAPv1, Cisco) |
 | 43 | EAP-FAST | MSCHAPv2 (PAC-protected) |
 | 52 | EAP-PWD | (Dragonblood-class research target) |
 | 55 | TEAP | (tunnelled; successor to EAP-FAST) |
@@ -105,7 +105,8 @@ Then a self-signed cert is accepted, the tunnel is established with the attacker
 ### Windows
 
 ```
-HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Group Policy Objects\...
+netsh wlan export profile name="CorpWiFi" folder=.
+:: or read C:\ProgramData\Microsoft\Wlansvc\Profiles\Interfaces\{GUID}\*.xml
 ```
 
 Look at the deployed wireless profile XML. Critical fields:
@@ -133,8 +134,9 @@ EAP-TLS uses client certificates instead of passwords — there's nothing to cra
 ### Cert Theft from User Profile
 
 - DPAPI master key + cert blob on Windows
-  - `%APPDATA%\Microsoft\SystemCertificates\My\Certificates\`
-  - Decrypt with DPAPI master key (requires user logon context or master key)
+  - The certificate is in `%APPDATA%\Microsoft\SystemCertificates\My\Certificates\`; its private key is in `%APPDATA%\Microsoft\Crypto\RSA\<SID>\` (user) or `C:\ProgramData\Microsoft\Crypto\RSA\MachineKeys\` (machine certificates, which most EAP-TLS deployments use)
+  - Decrypt with the DPAPI master key (user logon context, or SYSTEM for machine keys)
+  - Keys marked non-exportable or bound to the TPM can't be copied off the device
 - macOS Keychain (login keychain) — local user access
 - Android KeyStore — root + Frida hooks (see `offensive-mobile`)
 - iOS — Keychain item with appropriate access group entitlement
@@ -184,7 +186,7 @@ Hand off to the AD attack chain (`offensive-active-directory`, `offensive-networ
 |---|---|
 | Rogue RADIUS server ESSID | WIPS rule: AP impersonation by ESSID/BSSID delta |
 | Repeated MSCHAPv2 failures | RADIUS log: increased auth failures from one supplicant |
-| Cert mismatch failures | Modern Windows endpoints log to Event Viewer (Wi-Fi 11005) |
+| Cert mismatch failures | Windows logs authentication failures in the WLAN-AutoConfig operational log |
 | Captured user complaint | Users may report a "weird Wi-Fi prompt" — most don't |
 
 To minimize: match the legitimate AP's BSSID exactly (spoofed MAC), use a CA-signed cert that mimics the real RADIUS CN if you can obtain one, time the attack during known disruption windows (lunch / start of day) to blend with reconnections.

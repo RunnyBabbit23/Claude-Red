@@ -81,7 +81,7 @@ Business impact (`customer data`, `regulatory exposure`, `operational disruption
 **Affected Scope:** <hosts/URLs/components, with version where relevant>
 **Status:** Open / Fixed in retest / Accepted Risk
 **CWE:** CWE-89 (SQL Injection)
-**OWASP:** A03:2021 — Injection
+**OWASP:** A05:2025 — Injection (use the category from the current OWASP Top 10 edition)
 
 ### Summary
 One paragraph. What is the finding, why does it matter, what's the worst case.
@@ -370,7 +370,7 @@ Use these as starting points; adjust per environment. Always compute the final s
 | DefectDojo | Finding tracking, JSON export |
 | Faraday | Multi-engagement aggregation |
 | Dradis | Collaborative report drafting |
-| serpico (legacy but still used) | Pentest report templates |
+| SysReptor / Ghostwriter / PwnDoc-ng | Report generation and finding libraries (Serpico is archived) |
 | Plextrac | Commercial reporting platform |
 
 ---
