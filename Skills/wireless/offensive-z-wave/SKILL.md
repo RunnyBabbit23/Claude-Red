@@ -1,6 +1,6 @@
 ---
 name: offensive-z-wave
-description: "Z-Wave attack methodology — sniffing with Z-Force / EZ-Wave / RTL-SDR + ZniffMobile, S0 (legacy) network-key derivation flaw and key reuse, S2 (modern) ECDH commissioning analysis, replay/injection on unauthenticated nodes, default-key brute-force on test deployments, and home-automation hub pivots. Use when targeting Z-Wave smart home devices (door locks, sensors, garage controllers) — common in mid-2010s smart home deployments still in production."
+description: "Z-Wave testing on in-scope devices: frequencies, Home IDs and security classes (none, S0, S2, Long Range), real tools (Silicon Labs Zniffer, EZ-Wave ezstumbler, ezrecon and ezfingerprint, Z-Wave JS controllers), plaintext node control, S0 network-key exposure under the all-zero temporary key, the Z-Shave S2-to-S0 downgrade, replay limits, Silicon Labs chipset issues (CERT VU#142629), and where hubs store keys. Locks and alarms are safety devices. Use when assessing Z-Wave smart-home or building deployments."
 ---
 
 ## Scope and safety (read first)
@@ -20,140 +20,40 @@ These techniques are for authorized testing only. Before acting on any step agai
 
 Z-Wave runs in the 800/900 MHz ISM band (US: 908 MHz, EU: 868 MHz). Older networks used the S0 security scheme with a fixed-derivation network key — long-known to be flawed. S2 (mandatory for Z-Wave Plus v2 since 2017) uses ECDH commissioning and is significantly stronger.
 
-## Quick Workflow
 
-1. Identify region (US 908 MHz / EU 868 MHz) — adapter frequency must match
-2. Sniff inclusion (commissioning) traffic — that's where keys are exchanged
-3. Determine S0 vs S2 from frame format
-4. For S0: derive/replay; for S2: analyze ECDH and look for implementation flaws
+# SKILL: Z-Wave
 
----
+> In-scope devices only. Transmitting on Z-Wave frequencies can reach neighbours' devices, and locks, alarms and garage controllers are safety devices: test on a lab network or with the owner's explicit approval, and never leave devices unlocked or disarmed.
 
-## Hardware
+## Basics
 
-| Adapter | Use |
+- **Frequencies:** sub-GHz, by region (908.42 MHz US, 868.42 MHz EU, and others). Mesh topology, with a 32-bit **Home ID** (random, chosen by the controller, and sent in clear in every frame) and 8-bit node IDs.
+- **Security classes:**
+  - **None:** plaintext. Common for sensors and switches.
+  - **S0** (legacy): AES-128 with one network key.
+  - **S2** (2017+): ECDH key exchange, authenticated by a 5-digit DSK PIN on the device label.
+- **Z-Wave Long Range (LR):** star topology with longer range. S2 is mandatory, on 800-series chips.
+
+## Tools
+
+| Tool | Use |
 |---|---|
-| Z-Force (legacy, hard to find) | Original research tool |
-| EZ-Wave (custom HackRF firmware) | Modern, full transceiver |
-| Aeotec Z-Stick | Commercial controller, useful as legitimate node |
-| HackRF + open Z-Wave firmware | Multi-band SDR approach |
-| RTL-SDR + ZniffMobile (passive only) | Cheap sniffer |
+| **Silicon Labs Zniffer** (Zniffer firmware on a supported Silicon Labs dev kit or USB stick, plus the Zniffer PC application) | The most reliable way to capture and decode Z-Wave frames |
+| **EZ-Wave** (GNU Radio with scapy-radio, on a HackRF or similar SDR) | Research toolkit: `ezstumbler` (find networks), `ezrecon` (interrogate nodes), `ezfingerprint` (identify device chipsets) |
+| **Z-Force** | Older (2013) research software for a TI CC1110 kit |
+| A controller stick (a 500/700/800-series USB controller) driven by **Z-Wave JS** / Z-Wave JS UI | Joining your own test network, including nodes, sending commands |
 
-## Sniffing
+Scapy has no built-in Z-Wave layer; scapy-radio provides one for SDR use.
 
-```bash
-# EZ-Wave (HackRF firmware-based)
-git clone https://github.com/cureHsu/EZ-Wave
-ezwave-sniff -f 908.4MHz -o capture.pcap
+## Attacks
 
-# Wireshark with the Z-Wave dissector parses captured frames
-wireshark capture.pcap
-```
-
-Look for the inclusion phase (controller adding new device) — that's where the network key is exchanged.
-
-## S0 Security Flaw
-
-S0 derives the network key from a fixed all-zero PSK during the inclusion of the first device. That fixed material is well-known — any S0 network you sniff during inclusion can be decrypted offline.
-
-```
-S0 commissioning:
-  1. New node joins → controller sends key with zero-PSK encryption
-  2. Attacker sniffs commissioning frame → derives session key
-  3. All future S0 traffic on that network is decryptable
-```
-
-If you can:
-- Trigger inclusion (factory-reset a node, or wait for legitimate inclusion)
-- Sniff during the ~2-second key-exchange window
-
-You own the network key for that mesh.
-
-## S2 (Z-Wave Plus / S2 Authenticated)
-
-S2 fixes S0 by using ECDH for commissioning:
-- Each device has a Curve25519 keypair
-- Inclusion uses DSK (Device Specific Key) verified out-of-band (sticker/QR)
-- Network key never traverses the air in plaintext
-
-S2 attack surface is mostly implementation:
-- Inclusion-mode-always-open (controller misconfig)
-- Firmware bugs in S2 verification
-- Side-channel on ECDH on resource-constrained chips
-- DSK printed on a sticker → physical access yields it
-
-## Replay / Injection on Unauthenticated Nodes
-
-Many low-end Z-Wave devices (older sensors, basic switches) don't enforce S0 or S2 — they accept commands in cleartext.
-
-```python
-# scapy-zwave (community fork) for crafted frames
-from scapy.contrib.zwave import *
-frame = ZWave(home_id=0x12345678)/ZWaveBasic(set_value=0xff)
-sendp(frame, iface='ezwave0')
-```
-
-This unlocks doors / switches lights / unarms sensors when the target lacks authentication.
-
-## Key Brute-Force
-
-For old test deployments using default home IDs / network keys:
-
-```bash
-# Try default home IDs
-for hid in 0x00000000 0x12345678 ...; do
-  ezwave-test --home-id $hid --target-node 1
-done
-```
-
-Hit rate on production is low; useful only for default-config IoT lab gear.
-
-## Hub Pivots
-
-Z-Wave devices are typically controlled by a hub (SmartThings, Hubitat, Vera, Home Assistant, Z-Wave JS UI). The hub is a Linux device with the Z-Wave PSK in plaintext storage:
-
-- SmartThings Hub: previously cloud-only credentials; modern v3 stores network key locally
-- Home Assistant: `~/.homeassistant/zwave_js.json` typically contains keys
-- Hubitat: web UI with default password on older versions
-
-Compromise the hub → walk away with the Z-Wave PSK + every paired device's command authority. See `offensive-iot` for hub firmware extraction.
-
-## Engagement Cheatsheet
-
-```bash
-# 1. Identify region + frequency
-# US: 908.4 MHz; EU: 868.4 MHz; CN: 868.4 MHz
-
-# 2. Sniff
-ezwave-sniff -f 908.4MHz -o cap.pcap
-wireshark cap.pcap   # filter zwave
-
-# 3. Identify S0 vs S2 from frame format
-
-# 4. For S0: capture inclusion → derive key → decrypt history + control devices
-
-# 5. For S2: focus on hub compromise / DSK theft / implementation bugs
-
-# 6. Test unauthenticated cleartext devices with crafted frames
-```
-
-## Detection
-
-- Most Z-Wave deployments have no IDS comparable to Wi-Fi/Zigbee monitoring
-- Hub may log unexpected commands but UI rarely surfaces these to users
-- Inclusion-mode-open is visible in hub UI but ignored by inattentive admins
+- **Plaintext nodes:** sensors, switches and plugs without security can be read and, with a controller on the same network (which needs inclusion, or a forged Home ID and node ID), controlled. Door locks require at least S0, so "unlocking a lock in cleartext" isn't realistic.
+- **S0 key exposure:** during S0 inclusion, the controller sends the network key to **each** new node, encrypted under a fixed temporary key of all zeros. Anyone who captures an S0 inclusion (with Zniffer) can decrypt the network key, and with it all S0 traffic on that network.
+- **Z-Shave (S2 to S0 downgrade, Pen Test Partners, 2018):** tampering with the inclusion exchange can make an S2-capable device include as S0, falling back to the S0 key exposure above. It depends on the controller allowing S0 fallback and on the user missing the warning. Current certification requires controllers to warn when S2 isn't used.
+- **Replay:** some unsecured or poorly implemented devices accept replayed commands. S0 and S2 use nonces, which stop simple replay.
+- **Chipset vulnerabilities:** CERT/CC VU#142629 (2022) describes several vulnerabilities in Silicon Labs 100–700 series Z-Wave chips (denial of service, S0 downgrade, plaintext handling). Check the note for the CVE list and affected series, and fingerprint the target's chipset (`ezfingerprint`, or the device's product information).
+- **Controller compromise:** keys live on the hub. Z-Wave JS UI stores them in `store/settings.json`; Home Assistant's Z-Wave JS integration keeps them in `config/.storage/core.config_entries`. Reading these needs access to the hub, so it's a post-compromise step: report it, don't extract other people's keys.
 
 ## Reporting
 
-- Identify chipset / firmware revision per device (ZW0500 series, ZW7000 series)
-- Map S0 vs S2 per node — note any S0 left on a network with S2-capable nodes
-- Document hub compromise paths separately
-
----
-
-## Key References
-
-- EZ-Wave: github.com/cureHsu/EZ-Wave (HackRF-based)
-- "Z-Force and the Z-Wave Sniffer" — original research
-- Silicon Labs Z-Wave 700-series spec
-- Source: https://github.com/SnailSploit/offensive-checklist/blob/main/wireless.md
+List the devices, their security class, the chip series, and what you could observe or control. Fixes: S2 with authenticated inclusion (DSK) for everything, no S0 fallback, firmware updates on 700/800-series controllers, and replacing 100–500-series devices on sensitive functions.

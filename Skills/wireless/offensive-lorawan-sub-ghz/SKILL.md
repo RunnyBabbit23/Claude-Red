@@ -1,6 +1,6 @@
 ---
 name: offensive-lorawan-sub-ghz
-description: "LoRaWAN and sub-GHz (433 / 868 / 915 MHz) attack methodology — LoRaWAN ABP/OTAA join attack, network/session key reuse, frame counter replay, downlink injection on TTN/Helium-style networks, sub-GHz protocol replay (KeeLoq garage doors, fixed-code remotes, TPMS spoofing, smart plug telemetry), HackRF / RTL-SDR / Flipper Zero workflows, signal analysis with Inspectrum / Universal Radio Hacker, and reconstruction of proprietary packet formats. Use for LoRaWAN deployments (smart cities, asset tracking, industrial telemetry), or any wireless device using the unlicensed 433/868/915 MHz bands (garage openers, doorbells, IoT sensors, RC equipment)."
+description: "LoRaWAN and sub-GHz testing with transmit rules (in-scope receivers, lowest power, legal limits, no jamming outside shielded setups). LoRaWAN: OTAA and ABP key mechanics (1.0.x vs 1.1), capture through gateways and gr-lora_sdr, LAF and LoRa Craft, ABP counter-reset replay and keystream reuse, 1.0.x join replay, NS-to-AS bit flipping, device key extraction, and the unauthenticated Semtech UDP forwarder. Sub-GHz: rtl_433, URH, HackRF and rfcat, fixed-code replay and de Bruijn brute force, rolling-code weaknesses (RollJam, RollBack, Rolling-PWN CVE-2021-46145), and TPMS. Use for IoT radio, LPWAN, remotes and car fobs."
 ---
 
 ## Scope and safety (read first)
@@ -20,176 +20,69 @@ These techniques are for authorized testing only. Before acting on any step agai
 
 LoRaWAN provides long-range low-bitrate communication for IoT — common in smart cities, asset tracking, and industrial telemetry. Outside LoRaWAN, the 433 / 868 / 915 MHz ISM bands host garage doors, doorbells, smart plugs, weather stations, and TPMS — most with weak or no crypto.
 
-## Quick Workflow
 
-1. Identify the band + modulation (LoRa CSS vs. simple OOK/FSK)
-2. Capture transmissions with appropriate hardware (HackRF / RTL-SDR / Flipper Zero)
-3. For LoRaWAN: capture join + uplinks; analyze key derivation
-4. For proprietary sub-GHz: demodulate, identify packet format, replay or craft
+# SKILL: LoRaWAN and Sub-GHz
 
----
-
-## Hardware
-
-| Tool | Range | Use |
-|---|---|---|
-| RTL-SDR | RX only, 24 MHz–1.7 GHz | Cheap reconnaissance |
-| HackRF One | RX/TX, 1 MHz–6 GHz | Full transceiver |
-| Flipper Zero | RX/TX, sub-GHz | Quick replays, fixed-code attacks |
-| LimeSDR / BladeRF | RX/TX, wider band | Higher fidelity for LoRaWAN |
-| YARD Stick One | TX-focused sub-GHz | Targeted replays |
-| LoRa-specific gateway (RAK / Heltec) | LoRaWAN dual-direction | Standards-compliant LoRaWAN testing |
+> **Transmit rules:** transmit only toward receivers you own or that are in scope, at the lowest power that works, within the band's legal limits (for example the EU 868 MHz duty-cycle limits). Never jam: RollJam-style tests only inside a shielded enclosure. Car, gate and garage tests are on your own or explicitly authorized equipment, and TPMS spoofing only on your own vehicle.
 
 ## LoRaWAN
 
-LoRaWAN is a MAC layer over LoRa physical (chirp spread spectrum). Devices either:
-- **OTAA** (Over-the-Air Activation) — derive session keys at join
-- **ABP** (Activation By Personalization) — pre-flashed keys
+### Keys and joins
 
-### OTAA Join Capture
+- **OTAA (over-the-air activation):**
+  - The device sends a **Join-Request** in plaintext (JoinEUI/AppEUI, DevEUI, DevNonce), with a MIC computed under the root key.
+  - The network answers with an encrypted **Join-Accept**.
+  - Both sides then **derive** the session keys from the root key, JoinNonce/AppNonce, NetID and DevNonce.
+  - In LoRaWAN 1.0.x the root key is the AppKey. In 1.1 there are separate NwkKey and AppKey roots, and more session keys.
+- **ABP (activation by personalization):** session keys (NwkSKey, AppSKey) and the device address are fixed in the device: no join, and no fresh keys.
+- **Payloads:** FRMPayload is encrypted with AppSKey using an AES counter mode that includes the frame counter (FCnt). The MIC covers the frame under NwkSKey (1.0.x).
 
-```bash
-# Capture LoRa packets with HackRF + Inspectrum
-hackrf_transfer -r capture.iq -f 868000000 -s 1000000 -n 60000000
-# Or LoRa-specific: rak_common_for_gateway
+### Capture
 
-# Decode with PHY + MAC stack
-git clone https://github.com/Lora-net/LoRaMac-node
-# Or use ChirpStack as a sniffing gateway
-```
+- **A real gateway** (any LoRaWAN gateway with the Semtech packet forwarder) logs every uplink it hears, as JSON. This is the easiest capture route.
+- **SDR:** `gr-lora_sdr` (GNU Radio) decodes the LoRa PHY layer. Feed its output into a LoRaWAN packet parser to read the MAC layer.
+- **Auditing frameworks:** IOActive's LAF (LoRaWAN Auditing Framework) and PentHertz's LoRa Craft parse, analyse and build frames.
 
-The Join-Request and Join-Accept are encrypted with the device's AppKey. With AppKey (extracted from device firmware — see `offensive-iot`):
+### Attacks
 
-- Decrypt Join-Accept → recover NwkSKey, AppSKey
-- Subsequent traffic decryption + injection
+- **ABP counter reset and keystream reuse:**
+  - ABP devices often reset FCnt to 0 when they reboot. If the network server is configured to accept counter resets (common, to keep such devices working), old uplinks can be **replayed**.
+  - Because encryption is a counter-mode keystream that depends on FCnt, two frames with the same FCnt use the **same keystream**: XORing them gives the XOR of the plaintexts. With one known plaintext, the other decrypts without any key.
+- **Join replay (1.0.x):** servers that don't track used DevNonces accept replayed Join-Requests, which can desynchronize or knock a device off the network. 1.0.4 and 1.1 make DevNonce a counter.
+- **Bit-flipping between network and application server:** in 1.0.x the network server checks the MIC and passes the encrypted payload on. Anyone on the path between the network and application servers can flip ciphertext bits, which flip the same plaintext bits, without detection by the application.
+- **Key extraction from devices:** keys live in device firmware and configuration. Look for AppKeys in firmware images, debug ports, and UART/AT-command interfaces between the microcontroller and the radio module (many modules accept AT commands that set or show keys). See `offensive-iot`.
+- **Backend:**
+  - The **Semtech UDP packet forwarder protocol (UDP port 1700)** has no authentication. A network server that accepts it from the internet lets anyone pose as a gateway and inject uplinks.
+  - Check network servers (ChirpStack, The Things Stack) for default credentials and exposed API keys (in repositories, mobile apps and CI).
+  - Look for API keys with too much scope.
 
-### ABP — Pre-Flashed Keys
+## Sub-GHz (433 / 868 / 915 MHz)
 
-ABP devices have NwkSKey + AppSKey flashed at manufacture. Common flaws:
+### Tools
 
-- Same key across thousands of devices (vendor laziness)
-- No frame counter rollover protection → replay any historical uplink
-- DevAddr predictability (sequential allocation)
+- **rtl_433** decodes hundreds of sensor, remote and TPMS protocols (`rtl_433 -f 433.92M`). `rtl_433 -A` runs its pulse analyzer on unknown signals.
+- **Universal Radio Hacker (URH):** capture, demodulate, analyse and replay.
+- **HackRF:** start transmitting with low gain, then increase only as needed. For example `hackrf_transfer -t capture.raw -f 433920000 -s 2000000 -x 10` keeps the amplifier off (no `-a 1`).
+- **rfcat** (YARD Stick One):
 
-```bash
-# If you have NwkSKey + AppSKey + DevAddr, decode and craft frames with IOActive's
-# LoRaWAN Auditing Framework (https://github.com/IOActive/laf). Read its README for the
-# current tools and options; transmit only to in-scope devices and gateways.
-```
+  ```python
+  from rflib import RfCat, MOD_ASK_OOK
+  d = RfCat(); d.setFreq(433920000); d.setMdmModulation(MOD_ASK_OOK); d.setMdmDRate(4800)
+  d.RFxmit(bytes.fromhex("aaaa..."))   # your captured, decoded frame
+  ```
 
-### Frame Counter Replay
+- **Flipper Zero:** the stock firmware limits transmit frequencies by region, and won't save or send known rolling-code protocols. Custom firmware removes those limits, which doesn't make it legal.
 
-Older LoRaWAN 1.0.x doesn't enforce strict frame counter monotonicity in all stacks. Replay an uplink with a different timestamp → server processes as fresh.
+### Attacks
 
-### Downlink Injection
-
-If you control AppSKey + NwkSKey, you can inject downlinks (configuration changes, remote commands) to devices.
-
-## Sub-GHz Proprietary Protocols
-
-### Quick Capture + Replay (Flipper Zero / HackRF)
-
-```bash
-# RTL-SDR live monitor
-rtl_433 -f 433.92M -A     # auto-decode many devices
-gqrx                       # interactive spectrum analyzer
-
-# Flipper Zero Sub-GHz menu: Read → identify modulation → capture → save
-# Then replay from the saved file
-
-# HackRF capture
-hackrf_transfer -r garage.iq -f 433920000 -s 8000000 -n 80000000
-# Inspectrum to visualize, identify OOK / FSK, decode bits
-```
-
-### KeeLoq (Old Garage Doors, Some Cars)
-
-KeeLoq uses a 32-bit block cipher with a manufacturer key. The manufacturer key was extracted publicly years ago for major brands. With it:
-
-- Decrypt rolling code → predict next valid code
-- Combined with capture-replay, take over the remote
-
-```bash
-# rolling-code-tools (research)
-git clone https://github.com/AndrewMohawk/RollingPwn
-```
-
-Modern KeeLoq deployments (last 5 years) have rotated manufacturer keys, but legacy hardware (older garage doors, some industrial equipment) is in scope.
-
-### Fixed-Code Remotes
-
-Many cheap garage openers, doorbells, and smart plugs use fixed codes — the same packet every time you press the button. Capture once, replay forever.
-
-```bash
-# Flipper Zero: Read → Save → Send (from saved file)
-# Or with RFCat:
-python -c "import rflib; ..."
-# OR with HackRF:
-hackrf_transfer -t replay.iq -f 433920000 -s 8000000
-```
-
-### TPMS Spoofing
-
-Tire-pressure monitoring sensors broadcast at 315/433 MHz with no authentication. Spoof low-pressure alerts:
-
-```bash
-# Capture legitimate TPMS
-rtl_433 -f 315M -F json | grep TPMS
-
-# Synthesize crafted alerts (custom modulator with HackRF)
-# Useful for testing TPMS-aware vehicle systems or as denial-of-trust attack
-```
-
-### Reconstruction of Unknown Protocols
-
-```bash
-# Universal Radio Hacker (URH) — visual reverse engineering
-urh
-# Load .iq capture, identify modulation visually,
-# auto-detect symbols, decode bits, identify packet structure
-```
-
-URH walks you from raw RF to a parsed protocol description, even with no docs.
-
-## Engagement Cheatsheet
-
-```bash
-# 1. Identify band + modulation
-rtl_433 -f <freq> -A           # auto-detect known protocols
-gqrx                           # spectrum view to find activity
-
-# 2. For LoRaWAN
-#    - Set up gateway (or HackRF + LoRa decoding)
-#    - Capture joins + uplinks
-#    - Extract keys from device firmware (see offensive-iot)
-
-# 3. For proprietary sub-GHz
-#    - Capture with HackRF / RTL-SDR
-#    - Visualize / decode with Inspectrum or URH
-#    - Replay or craft
-
-# 4. Document modulation, frequency, packet format, replay viability
-```
-
-## Detection
-
-- LoRaWAN networks have server-side anomaly detection (frame counter, signal strength, geographic) — varies widely by operator
-- Sub-GHz consumer products typically have no monitoring
-- TPMS / industrial equipment has minimal telemetry on RF anomalies
+- **Fixed-code remotes** (older gates, garage doors, doorbells, plugs): capture once, replay. Short fixed codes can be brute-forced quickly with a de Bruijn sequence (Samy Kamkar's OpenSesame, 2015, against 8- to 12-bit DIP-switch gates).
+- **Rolling codes (KeeLoq and others):** a captured code is used once. Known weaknesses:
+  - **Jam-and-capture (RollJam, 2015):** the attacker jams the receiver while recording the code and saves it for later. Jamming is illegal outside a shielded test setup.
+  - **RollBack (2022):** replaying a few consecutive captured codes resynchronizes some vehicles' rolling-code counters, so old codes work again.
+  - **Rolling-code resync flaws:** for example Honda's "Rolling-PWN" (CVE-2021-46145, 2022), where the receiver accepted older codes after a resync.
+  - **KeeLoq cryptanalysis:** needs the manufacturer key, or many captures, and is device-specific.
+- **TPMS:** sensors broadcast pressure and an ID without authentication. rtl_433 decodes them (tracking risk), and spoofed packets can trigger dashboard warnings, but test only on your own vehicle.
 
 ## Reporting
 
-- Identify exact frequency, modulation, baud, and packet format per device
-- Distinguish capture-replay vs. crafted-frame attacks
-- Note crypto state (cleartext / weak-fixed-key / standards-compliant)
-- For LoRaWAN: identify AppKey / NwkSKey / AppSKey storage in firmware
-
----
-
-## Key References
-
-- rtl_433 protocol database: github.com/merbanan/rtl_433
-- Universal Radio Hacker: github.com/jopohl/urh
-- RollingPwn (KeeLoq research): github.com/AndrewMohawk/RollingPwn
-- LoRaWAN Specification: lora-alliance.org
-- Source: https://github.com/SnailSploit/offensive-checklist/blob/main/wireless.md
+Include the frequency, modulation, protocol, the capture, and what replay or decoding achieved, on your own or in-scope equipment. Fixes for LoRaWAN: OTAA rather than ABP, strict counter checks, LoRaWAN 1.0.4+/1.1, protected keys in devices, and authenticated gateway backhaul (Basics Station over TLS rather than the UDP forwarder). For sub-GHz: rolling codes with proper resync limits, or challenge-response for anything that opens a door.

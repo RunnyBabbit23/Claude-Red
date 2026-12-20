@@ -142,7 +142,7 @@
       "name": "offensive-ai-security",
       "category": "ai",
       "path": "Skills/ai/offensive-ai-security/SKILL.md",
-      "description": "AI/LLM security offensive checklist: prompt injection, jailbreaking, model extraction, training data poisoning, adversarial inputs, LLM-assisted attack automation, and AI system reconnaissance. Use when assessing AI/ML systems, red-teaming LLMs, or researching AI attack vectors."
+      "description": "AI and LLM application security for authorized testing, focused on what pays: indirect prompt injection leading to zero-click exfiltration through rendered output (markdown images, allow-list bypasses, ASCII smuggling, EchoLeak CVE-2025-32711), unauthorized tool actions, memory poisoning, MCP tool poisoning, rug pulls and shadowing, MCP server bugs (CVE-2025-6514, CVE-2025-49596), coding-agent injection (CVE-2025-53773), and application bugs in AI products (IDOR, cross-tenant RAG, SSRF, XSS, sandbox escape, pickle model loading, exposed Ollama/Ray/MLflow). OWASP LLM Top 10 2025 mapping; tools garak, PyRIT, promptfoo. Payloads are labeled data. Use when a target has LLM, chat, RAG or agent features."
     },
     {
       "name": "offensive-api-security",
@@ -166,7 +166,7 @@
       "name": "offensive-cicd-pipeline",
       "category": "cicd",
       "path": "Skills/cicd/offensive-cicd-pipeline/SKILL.md",
-      "description": "CI/CD pipeline exploitation: GitHub Actions expression injection (PR titles, issue bodies), pull_request_target and workflow_run abuse, GITHUB_TOKEN over-scoping, composite-action supply chain; Jenkins Groovy sandbox escape, script console RCE, credential dumping; GitLab CI runner tokens, variable extraction, protected-branch bypass; Azure DevOps service-connection theft; artifact poisoning and persistence via workflow edits. Tools: gato, jenkins-attack-framework. Use when a target's pipelines, workflow files, or runners are in scope. For secrets extraction specifically, use offensive-cicd-secrets."
+      "description": "Getting code execution in CI/CD for authorized testing: GitHub Actions expression injection (titles, bodies, head_ref with ${IFS}), pwn requests (pull_request_target and workflow_run with untrusted checkout), artifact poisoning, GITHUB_ENV/GITHUB_PATH injection, approval-gate TOCTOU, self-hosted runners on public repos, cache poisoning, GITHUB_TOKEN exposure and AI-agent steps; GitLab fork MRs, protected variables and glrt- runner tokens; Jenkins script console, sandbox-escape chains and CVE-2024-23897; Azure DevOps fork builds and service connections. Tools: zizmor, poutine, octoscan, Gato/Gato-X. Minimal proofs only. Secret extraction is in offensive-cicd-secrets."
     },
     {
       "name": "offensive-cicd-secrets",
@@ -184,7 +184,7 @@
       "name": "offensive-container-escape",
       "category": "container",
       "path": "Skills/container/offensive-container-escape/SKILL.md",
-      "description": "Container escape and breakout techniques targeting Docker, containerd, and Podman runtimes. Covers privileged container breakout via host filesystem mount and nsenter, Docker socket abuse through /var/run/docker.sock, Linux capability exploitation including CAP_SYS_ADMIN, CAP_SYS_PTRACE, and CAP_NET_ADMIN, cgroup v1 notify_on_release escape, runc CVEs such as CVE-2019-5736 and CVE-2024-21626 Leaky Vessels, kernel exploits from within containers, and Dockerfile misconfigurations like --privileged and host namespace sharing. Includes enumeration with capsh, amicontained, deepce, CDK, and nsenter. Maps to MITRE ATT&CK T1611 Escape to Host. Use this skill when the engagement scope includes container breakout, Docker escape, container privilege escalation, host access from container, or when you land inside a containerized environment and need to reach the underlying host."
+      "description": "Container-to-host escape for authorized testing: detecting the container type and capabilities (cgroup v1 vs v2, CapEff, CDK, deepce), runtime sockets (Docker, Podman, containerd, CRI-O), privileged containers (host disk mount, core_pattern and uevent_helper, which work on cgroup v2), a corrected cgroup v1 release_agent PoC, hostPID nsenter, capability-based routes, and a CVE table (runc CVE-2019-5736, Leaky Vessels CVE-2024-21626, BuildKit, containerd-shim, runc November 2025, NVIDIA Container Toolkit, Dirty Pipe and other kernel bugs). Proof reads the host hostname and cleans up; persistence and kernel exploits need explicit approval. Use after gaining code execution inside a container."
     },
     {
       "name": "offensive-k8s-attacks",
@@ -202,7 +202,7 @@
       "name": "offensive-tls-attacks",
       "category": "crypto",
       "path": "Skills/crypto/offensive-tls-attacks/SKILL.md",
-      "description": "Auditing TLS/SSL configurations and implementations: legacy protocol and cipher weaknesses (POODLE, DROWN, FREAK, BEAST, CRIME/BREACH, Heartbleed), certificate validation and hostname-verification bypass, mobile certificate-pinning bypass (Frida, Objection), HSTS bypass, TLS 1.3 0-RTT replay, mTLS client-cert attacks, and Certificate Transparency recon. Tools: testssl.sh, sslyze, sslscan, tlsx. Use when assessing a service's TLS posture or intercepting traffic from an app that validates certificates."
+      "description": "TLS testing for authorized assessments, ordered by payoff: clients that skip certificate or hostname validation, mTLS bypasses (client-certificate headers trusted at the origin, SNI/Host mismatch, HTTP/2 connection reuse, weak certificate mapping), TLS 1.3 0-RTT replay, then configuration scanning with correct testssl.sh, sslyze and tlsx syntax, OpenSSL 3 legacy-protocol notes and HSTS, plus an appendix table of legacy attacks (Heartbleed, POODLE, BEAST, CRIME, BREACH, FREAK, Logjam, DROWN, Sweet32, ROBOT). Network MITM only on owned or authorized networks. Use when assessing a service's TLS or a client's certificate handling."
     },
     {
       "name": "offensive-basic-exploitation",
@@ -352,7 +352,7 @@
       "name": "offensive-osint",
       "category": "recon",
       "path": "Skills/recon/offensive-osint/SKILL.md",
-      "description": "Comprehensive OSINT methodology skill for offensive security, red team intelligence gathering, and bug bounty reconnaissance. Covers domain recon, email harvesting, social media profiling, GitHub/code leaks, Shodan/Censys enumeration, breach data lookup, employee profiling, infrastructure mapping, cryptocurrency tracing, geospatial intelligence, and AI-assisted analysis workflows. Use when performing reconnaissance against a target domain or organization, investigating a person or entity, tracing cryptocurrency flows, geolocating images or events, or building an attack-surface map."
+      "description": "OSINT and attack-surface reconnaissance for bug bounty and pentests, with agent rules (a scope filter at every stage, leaked credentials report-only, person-level OSINT gated, third-party lookups disclose the target). Covers subdomain and host discovery (subfinder, amass, crt.sh, dnsx, httpx) with a working scope filter, ASNs and favicon-hash pivots, Entra and Google tenant discovery, buckets, historical URLs and JavaScript (gau, waymore, katana, jsluice), code and secret leaks (GitHub search, trufflehog, gitleaks, Postman, Docker Hub), document metadata, and evidence handling. A tools directory and investigation methods are in references/. Use at the start of an engagement or investigation."
     },
     {
       "name": "offensive-phishing",
@@ -376,13 +376,13 @@
       "name": "offensive-supply-chain",
       "category": "supply-chain",
       "path": "Skills/supply-chain/offensive-supply-chain/SKILL.md",
-      "description": "Software supply chain attacks across the kill chain: dependency confusion, typosquatting, maintainer account takeover, install-time hooks (setup.py, npm postinstall, Makefiles), CI/CD artifact tampering, code-signing abuse, upstream repository compromise, and container base-image and registry attacks, with safe proof-of-concept patterns and detection notes. Use when assessing how a target builds, signs, and ships software; for package-name hijacking in depth use offensive-dependency-confusion."
+      "description": "Software supply chain kill-chain index for authorized assessments: source (expired maintainer email domains, repojacking), dependencies (dependency confusion via offensive-dependency-confusion, typosquats, PyPI revival hijacking, AI-hallucinated names, npm and pip install hooks), third-party CI actions (mutable tags, tj-actions CVE-2025-30066), artifacts and images (mutable tags, registry write access) and distribution (signing, provenance, trusted publishing). Default is find and report: no publishing, registering or overwriting without written authorization. Use when assessing how a target builds and ships software; CI execution and secrets are in the cicd skills."
     },
     {
       "name": "offensive-fast-checking",
       "category": "utility",
       "path": "Skills/utility/offensive-fast-checking/SKILL.md",
-      "description": "Speed-optimized offensive checklist for rapid assessment: quick-win vulnerability patterns, fast recon shortcuts, automated scanner configurations, and triage shortcuts. Use for time-boxed assessments, CTF-speed engagements, or initial rapid surface mapping."
+      "description": "Speed-first triage for bug bounty and time-boxed tests: a rate-limited 30-minute quick-win sequence (nuclei exposure, misconfiguration and takeover templates; .git, .env, actuator and API-spec files; ffuf content discovery; JavaScript endpoints, source maps and secrets; CORS with credentials), a signal-to-skill router covering every Claude-Red web, API, cloud and AI skill, and a list of low-value findings to skip. No DoS or password guessing. Use at the start of testing an in-scope target, after offensive-osint recon."
     },
     {
       "name": "offensive-reporting",
@@ -496,7 +496,7 @@
       "name": "offensive-bluetooth-classic",
       "category": "wireless",
       "path": "Skills/wireless/offensive-bluetooth-classic/SKILL.md",
-      "description": "Bluetooth Classic (BR/EDR) attack methodology — device discovery, service enumeration via SDP, LMP/L2CAP layer attacks, legacy PIN cracking (BlueBorne / KNOB), Bluetooth file-transfer abuse (BlueSnarfing legacy), unauthenticated profile abuse (HSP, HFP, OPP), and modern relevance against older industrial / automotive / accessory targets. Use when in-scope devices use Bluetooth Classic (Bluetooth ≤ 4.0 BR/EDR) — common in legacy car kits, industrial sensors, older medical devices, and audio accessories."
+      "description": "Bluetooth Classic (BR/EDR) testing on in-scope devices: recon with bluetoothctl, btmgmt and SDP (BlueZ deprecated-tool notes), Ubertooth for non-discoverable devices, and a vulnerability table: unauthenticated HID keystroke injection (CVE-2023-45866), BLUFFS (CVE-2023-24023), BIAS (CVE-2020-10135), KNOB (CVE-2019-9506, encryption-key entropy), BrakTooth, the full BlueBorne CVE set, and 2025 automotive and headset research (PerfektBlue, Airoha RACE), plus legacy BlueSnarf and BlueBug and the profiles to check (HID PSM 17/19, HFP, OBEX, PAN). Audio capture needs consent. Use when assessing BR/EDR devices such as cars, headsets, keyboards and phones."
     },
     {
       "name": "offensive-deauth-disassoc",
@@ -520,13 +520,13 @@
       "name": "offensive-lorawan-sub-ghz",
       "category": "wireless",
       "path": "Skills/wireless/offensive-lorawan-sub-ghz/SKILL.md",
-      "description": "LoRaWAN and sub-GHz (433 / 868 / 915 MHz) attack methodology — LoRaWAN ABP/OTAA join attack, network/session key reuse, frame counter replay, downlink injection on TTN/Helium-style networks, sub-GHz protocol replay (KeeLoq garage doors, fixed-code remotes, TPMS spoofing, smart plug telemetry), HackRF / RTL-SDR / Flipper Zero workflows, signal analysis with Inspectrum / Universal Radio Hacker, and reconstruction of proprietary packet formats. Use for LoRaWAN deployments (smart cities, asset tracking, industrial telemetry), or any wireless device using the unlicensed 433/868/915 MHz bands (garage openers, doorbells, IoT sensors, RC equipment)."
+      "description": "LoRaWAN and sub-GHz testing with transmit rules (in-scope receivers, lowest power, legal limits, no jamming outside shielded setups). LoRaWAN: OTAA and ABP key mechanics (1.0.x vs 1.1), capture through gateways and gr-lora_sdr, LAF and LoRa Craft, ABP counter-reset replay and keystream reuse, 1.0.x join replay, NS-to-AS bit flipping, device key extraction, and the unauthenticated Semtech UDP forwarder. Sub-GHz: rtl_433, URH, HackRF and rfcat, fixed-code replay and de Bruijn brute force, rolling-code weaknesses (RollJam, RollBack, Rolling-PWN CVE-2021-46145), and TPMS. Use for IoT radio, LPWAN, remotes and car fobs."
     },
     {
       "name": "offensive-wifi",
       "category": "wireless",
       "path": "Skills/wireless/offensive-wifi/SKILL.md",
-      "description": "Wireless / 802.11 attack methodology for red team engagements and wireless security assessments. Covers monitor-mode setup, WPA/WPA2-PSK handshake capture and PMKID attacks, WPA3 SAE downgrade and Dragonblood, WPA-Enterprise (EAP) attacks (MSCHAPv2 cracking, EAP-TLS cert theft, evil-twin RADIUS), Karma / Known Beacons / Mana evil twin attacks, captive-portal phishing, KRACK and FragAttacks, WPS Pixie Dust, deauthentication and disassociation attacks, rogue AP construction (hostapd-mana), 802.1X bypass, MAC randomization defeat, BLE/Zigbee/IEEE 802.15.4 sidebands, and Wi-Fi 6/6E/7 considerations. Use when scoping wireless pentest, war-driving an estate, or testing corporate wireless segmentation."
+      "description": "Entry point for 802.11 assessments: a scope rule for transmitting tests, a quick workflow, and a network-type-to-skill table routing to wifi-recon, wpa2-psk (hcxdumptool 6.3+ with BPF scope filters), wpa3-sae, wpa-enterprise, wps, evil-twin, deauth-disassoc and krack-fragattacks. Also covers Wi-Fi 6E and Wi-Fi 7 notes (6 GHz is WPA3/OWE-only with mandatory PMF, H2E, MLO) and a table of what defenders' WIDS see. Use at the start of any wireless engagement."
     },
     {
       "name": "offensive-wifi-recon",
@@ -550,7 +550,7 @@
       "name": "offensive-wpa3-sae",
       "category": "wireless",
       "path": "Skills/wireless/offensive-wpa3-sae/SKILL.md",
-      "description": "WPA3 / SAE (Simultaneous Authentication of Equals) attack methodology — transition-mode (mixed WPA2/WPA3) downgrade, Dragonblood side-channel attacks (CVE-2019-9494, 9495, 13377, 13456), SAE auth flooding for AP CPU exhaustion, Hash-to-Element (H2E) timing analysis, group downgrade, and 6 GHz / Wi-Fi 6E spec implications (PMF mandatory, no transition mode allowed). Use when target advertises WPA3-SAE or WPA3-Personal/Enterprise, or operates in 6 GHz where WPA3 + PMF are required by spec."
+      "description": "WPA3-Personal (SAE) and OWE testing: transition-mode downgrade with hostapd-mana or airbase-ng -Z 4 and half-handshake capture, Transition Disable checks, online guessing with wacker, Dragonblood side channels on unpatched implementations (correct CVE and fix-version table: hostapd 2.8, 2.9, 2.10; dragontime and dragondrain from dragondrain-and-time), SSID Confusion (CVE-2023-52424), and OWE transition-mode rogue APs. Use when a target network advertises SAE, transition mode or OWE."
     },
     {
       "name": "offensive-wps",
@@ -562,7 +562,7 @@
       "name": "offensive-z-wave",
       "category": "wireless",
       "path": "Skills/wireless/offensive-z-wave/SKILL.md",
-      "description": "Z-Wave attack methodology — sniffing with Z-Force / EZ-Wave / RTL-SDR + ZniffMobile, S0 (legacy) network-key derivation flaw and key reuse, S2 (modern) ECDH commissioning analysis, replay/injection on unauthenticated nodes, default-key brute-force on test deployments, and home-automation hub pivots. Use when targeting Z-Wave smart home devices (door locks, sensors, garage controllers) — common in mid-2010s smart home deployments still in production."
+      "description": "Z-Wave testing on in-scope devices: frequencies, Home IDs and security classes (none, S0, S2, Long Range), real tools (Silicon Labs Zniffer, EZ-Wave ezstumbler, ezrecon and ezfingerprint, Z-Wave JS controllers), plaintext node control, S0 network-key exposure under the all-zero temporary key, the Z-Shave S2-to-S0 downgrade, replay limits, Silicon Labs chipset issues (CERT VU#142629), and where hubs store keys. Locks and alarms are safety devices. Use when assessing Z-Wave smart-home or building deployments."
     },
     {
       "name": "offensive-zigbee-thread-matter",
