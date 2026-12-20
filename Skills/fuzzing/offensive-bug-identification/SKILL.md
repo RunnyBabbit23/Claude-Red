@@ -36,7 +36,7 @@ When this skill is active:
 
 Bug identification is the process of discovering potential vulnerabilities in software through various techniques including static analysis, dynamic analysis, and fuzzing. This document outlines methodologies and tools for effective vulnerability research.
 
-For practical exploit development, see [Exploit Development](/exploit/development.md).
+For practical exploit development, see Exploit Development (see the `offensive-exploit-development` skill).
 
 ```mermaid
 flowchart TD
@@ -158,7 +158,7 @@ Before diving into specific bug hunting techniques, it's essential to understand
 - Named Pipes
 - File & Network IO
 - Windows Messages
-- For authentication-related vulnerabilities, see [Windows Auth](/exploit/windows-auth.md)
+- For authentication-related vulnerabilities, see Windows Auth (see the `offensive-active-directory` skill)
 
 ### Kernel
 
@@ -183,7 +183,7 @@ Before diving into specific bug hunting techniques, it's essential to understand
   - IOCTL handlers that accept a fixed‑size struct and pass a user‑controlled `PHYSICAL_ADDRESS` directly to `MmMapIoSpace`
   - then memcpy out/in mapped memory (sometimes via wrappers that swap src/dst) indicate physical memory read/write primitives.
   - Similarly, unguarded MSR read/write paths yield `RDMSR/WRMSR` primitives.
-- See the Lenovo `LnvMSRIO.sys` case study in [windows-kernel.md](/exploit/windows-kernel.md)
+- See the Lenovo `LnvMSRIO.sys` case study in windows-kernel.md (see the `offensive-windows-boundaries` skill)
 
 ### eBPF & XDP
 
@@ -197,14 +197,14 @@ Before diving into specific bug hunting techniques, it's essential to understand
 
 - Namespace/cgroup escapes, device‑mapper abuse, races in snapshotting backends (e.g., overlayfs)
 - Micro‑VM hypercalls in Firecracker, CloudHypervisor, Kata Containers
-- For detailed container exploitation techniques, see [Container](/exploit/container.md)
+- For detailed container exploitation techniques, see Container (see the `offensive-container-escape` skill)
 
 ### Cloud‑Native & IAM Bugs
 
 - Misconfigured IAM policies, privilege‑escalating API actions (AWS `sts:AssumeRole`, Azure Golden SAML)
 - SSRF paths into metadata services (`169.254.169.254`, IMDSv2 bypass techniques)
 - Race conditions in managed control‑plane components (Kubernetes API server, AWS Lambda workers)
-- Kubernetes Attack Vectors: look at [kubernetes](/pentest/kubernetes.md) for a deeper checklist
+- Kubernetes Attack Vectors: look at kubernetes (see the `offensive-k8s-attacks` skill) for a deeper checklist
 - **Serverless Vulnerabilities:**
   - Lambda layer poisoning
   - Function URL authentication bypass
@@ -346,7 +346,7 @@ V8 now uses a multi-tier JIT pipeline with distinct exploitation characteristics
 ### AI & LLM Application Security
 
 - Prompt‑injection, sandbox boundary escapes, hidden‑channel data exfil
-- See [AI Security](/pentest/ai.md) for a deeper checklist
+- See AI Security (see the `offensive-ai-security` skill) for a deeper checklist
 
 ### Confidential‑Computing / TEE Surface
 
@@ -354,7 +354,7 @@ V8 now uses a multi-tier JIT pipeline with distinct exploitation characteristics
 - **AMD SEV‑SNP**: look for unchecked `VMGEXIT` leafs in PSP firmware; `sevtool --decode` helps locate IDA entry points.
 - **Arm CCA / RMM**: analyze SMC handlers inside Realm Management Monitor (RMM) EL3 firmware.
 - **Cloud offerings (Azure CCE, Google C3)**: focus on paravirtualised MMIO and attestation report flows exposed to guests.
-- For TEE-specific exploitation, see [Secure Enclaves](/exploit/secure-enclaves.md)
+- For TEE-specific exploitation, see Secure Enclaves
 
 ### GPU & vGPU Surface
 
@@ -393,7 +393,7 @@ V8 now uses a multi-tier JIT pipeline with distinct exploitation characteristics
 - Memory corruption in IOCTL handlers
 - Race conditions in driver communication
 - Improper input validation
-- For detailed EDR analysis techniques, see [EDR](/exploit/edr.md)
+- For detailed EDR analysis techniques, see EDR (see the `offensive-edr-evasion` skill)
 
 #### Research methodology
 
@@ -434,8 +434,8 @@ Static analysis examines code without execution to identify potential vulnerabil
 - Enumerating the ways to feed input to it
 - Examine the file formats and network protocols that the application uses
 - Locating logical vulnerabilities or memory corruptions
-- For Windows-specific techniques, see [Windows Kernel](/exploit/windows-kernel.md)
-- For Linux-specific techniques, see [Linux](/exploit/linux.md)
+- For Windows-specific techniques, see Windows Kernel (see the `offensive-windows-boundaries` skill)
+- For Linux-specific techniques, see Linux (see the `offensive-linux-privesc` skill)
 
 ### Patch Diffing
 
@@ -837,8 +837,8 @@ _(Update: Server 2022 build 20349.2300, May 2024, hardened this code path; the o
 - Understanding protocol specifications (ESP and IPv6 fragmentation) was critical
 - Simple buffer checks are still overlooked in complex networking code
 - Even limited primitives (single byte overwrite at constrained offsets) can be dangerous
-- For modern exploitation techniques, see [Modern Samples](/exploit/modern-samples.md)
-- For mitigation bypass techniques, see [Modern Mitigations](/exploit/modern-mitigations.md)
+- For modern exploitation techniques, see Modern Samples
+- For mitigation bypass techniques, see Modern Mitigations (see the `offensive-windows-mitigations` skill)
 
 When applying patch diffing to networking protocols:
 
@@ -846,7 +846,7 @@ When applying patch diffing to networking protocols:
 2. Look for missing bounds checks in data processing
 3. Pay attention to buffer size calculations
 4. Check for proper validation of protocol field values and locations
-5. Consider evasion techniques for exploit deployment - see [EDR](/exploit/edr.md)
+5. Consider evasion techniques for exploit deployment - see EDR (see the `offensive-edr-evasion` skill)
 6. Specs: ESP (RFC 4303) and IPv6 (RFC 8200) are essential references when reasoning about header placement and bounds
 
 #### Semi-Automatic Patch Diffing
@@ -972,7 +972,7 @@ Reverse engineering involves analyzing an application while it runs to understan
   - Translate GPA to Host Physical Address (HPA) when needed
   - Understand Second Level Address Translation mechanisms
 
-- For mitigation techniques, see [Mitigation](/exploit/mitigation.md) or [Modern Mitigations](/exploit/modern-mitigations.md)
+- For mitigation techniques, see Mitigation (see the `offensive-mitigations` skill) or Modern Mitigations (see the `offensive-windows-mitigations` skill)
 
 ### Binary Instrumentation
 
@@ -1042,7 +1042,7 @@ genhtml coverage.info -o cov_html
 
 ## Fuzzing
 
-Fuzzing is a technique where you feed the application malformed inputs and monitor for crashes or unintended behaviors. See the dedicated [Fuzzing](/exploit/fuzzing.md) document for more detailed techniques.
+Fuzzing is a technique where you feed the application malformed inputs and monitor for crashes or unintended behaviors. See the dedicated Fuzzing (see the `offensive-fuzzing` skill) document for more detailed techniques.
 
 ### Fuzzing Overview
 
@@ -1160,7 +1160,7 @@ The most effective approach often combines multiple techniques:
 - Reverse engineer first to identify interesting parts
 - Fuzz those parts to find crashes
 - Investigate crashes to find exploitable vulnerabilities
-- For shellcode development, see [Shellcode](/exploit/shellcode.md)
+- For shellcode development, see Shellcode (see the `offensive-shellcode` skill)
 
 ## AI/ML-Assisted Vulnerability Discovery
 
