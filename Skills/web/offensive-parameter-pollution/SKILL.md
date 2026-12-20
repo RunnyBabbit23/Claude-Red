@@ -1,6 +1,6 @@
 ---
 name: offensive-parameter-pollution
-description: "HTTP parameter pollution (HPP) checklist: duplicate parameter injection, backend vs frontend parsing differences, WAF bypass via HPP, server-side vs client-side HPP, and practical exploitation patterns. Use when testing web applications for parameter handling flaws."
+description: "HTTP parameter pollution for authorized testing: a duplicate-parameter precedence table for PHP, ASP.NET, Tomcat, Spring, Flask, Django, Rails, Express, Go and Perl; array type confusion; separator differentials (; vs &, CVE-2021-23336); server-side parameter pollution into internal API query strings, REST paths and JSON/XML bodies; JSON interoperability (duplicate keys, key collisions, comments, large numbers); and client-side HPP in generated links. Use when a request passes through several parsers, such as a WAF, a validator and the app, or when user input is embedded in a back-end request."
 ---
 
 ## Scope and safety (read first)
@@ -17,589 +17,86 @@ These techniques are for authorized testing only. Before acting on any step agai
 
 # SKILL: HTTP Parameter Pollution (HPP)
 
-## Metadata
-- **Skill Name**: parameter-pollution
-- **Folder**: offensive-parameter-pollution
-- **Source**: https://github.com/SnailSploit/offensive-checklist/blob/main/parameter-pollution.md
+> Use your own accounts for every state-changing test. When a polluted parameter changes who an action applies to (`user=`, `account=`, `to=`), point it at your second account, never at a real user.
 
-## Description
-HTTP parameter pollution (HPP) checklist: duplicate parameter injection, backend vs frontend parsing differences, WAF bypass via HPP, server-side vs client-side HPP, and practical exploitation patterns. Use when testing web applications for parameter handling flaws.
+This skill owns the **duplicate-parameter precedence table** that `offensive-idor`, `offensive-business-logic` and `offensive-waf-bypass` refer to.
 
-## Trigger Phrases
-Use this skill when the conversation involves any of:
-`parameter pollution, HTTP parameter pollution, HPP, duplicate parameter, WAF bypass, parsing differences, server-side HPP, client-side HPP, parameter injection`
+## What HPP is
 
-## How to use this skill
+When the same parameter appears more than once (`?a=1&a=2`), each component picks a value its own way: the first one, the last one, all of them joined, or an array. A bug appears when two components that both handle the request (a WAF and the app, a validator and a handler, a front end and an internal API) pick differently.
 
-Pick the sections that match the target and what you've found so far; this is a reference, not a script to run top to bottom. Track which checks you've done, and suggest next steps based on results.
+## Precedence table (query string and form bodies)
 
----
+| Platform / API | `a=1&a=2` gives |
+|---|---|
+| PHP (`$_GET['a']`) | `2` (last). `a[]=1&a[]=2` gives an array |
+| ASP.NET / IIS (`Request.QueryString["a"]`) | `1,2` (all values joined with a comma) |
+| Java Servlet / Tomcat (`getParameter`) | `1` (first). `getParameterValues` returns all |
+| Spring MVC (`@RequestParam String a`) | `1,2` (joined), or a list when bound to `List<String>` |
+| Python Flask (`request.args.get`) | `1` (first). `getlist` returns all |
+| Python Django (`request.GET['a']`, `.get`) | `2` (last). `getlist` returns all |
+| Ruby on Rails / Rack | `2` (last). `a[]=1&a[]=2` gives an array; `a[0]=1` gives a hash `{"0"=>"1"}` |
+| Node.js Express (`req.query.a`) | `['1','2']` (an array) |
+| Go `net/http` (`Query().Get`, `FormValue`) | `1` (first) |
+| Perl CGI (`param('a')`, scalar context) | `1` (first) |
 
-## Full Methodology
+Express: both its older `qs` parser and Node's `querystring` return arrays for duplicates. Express 5 switched the default to the `simple` parser (`querystring`), which no longer turns `a[b]=1` into nested objects. The usual bug is **type confusion**: code expects a string and receives an array (`['1','2']`), so string checks, comparisons and `.includes()` behave unexpectedly.
 
-# HTTP Parameter Pollution (HPP)
+Always confirm the behaviour on the target. Proxies, frameworks and custom parsers change these results.
 
-## Mechanisms
+## Testing
 
-HTTP Parameter Pollution (HPP) is a web attack technique that exploits how web applications and servers handle multiple occurrences of the same parameter name. When a web application receives duplicate parameters, different technologies process them differently:
+1. For each parameter that matters (an ID, an amount, a recipient, a role, a redirect, a CSRF token), send it twice with different values. Then try it in both the query string and the body, and in different orders.
+2. Watch which value the response or the resulting state reflects.
+3. Look for a split: validation uses one value and the action uses another. For example, `?to=me&to=you`, where the ownership check reads `me` but the transfer uses `you` (your own second account).
+4. Try **array forms** (`a[]=1&a[]=2`, `a=1,2`, JSON `"a":["1","2"]`) and **mixed locations** (one value in the query, one in the body, one in a cookie).
+5. Try other separators: `;`, encoded `%26`, and encoded `%3B`.
 
-```mermaid
-flowchart TD
-    subgraph "HTTP Parameter Pollution"
-    A[Multiple occurrences of same parameter] --> B{Server Technology}
-    B -->|ASP.NET/IIS| C[Uses first occurrence]
-    B -->|PHP/Apache| D[Uses last occurrence]
-    B -->|JSP/Tomcat| E[Uses first occurrence]
-    B -->|Perl CGI| F[Concatenates with comma]
-    B -->|Python/Flask| G[Builds array of values]
-    B -->|Node.js/Express| H[Uses first occurrence]
-    end
-```
+## Separator differentials
 
-### Parameter Handling Behaviors
+Different parsers split on different characters. Python's `urllib.parse.parse_qs` treated `;` as a separator as well as `&` until a 2021 fix (CVE-2021-23336). A cache or proxy that splits only on `&` can see `?a=1;a=2` as a single parameter while the app sees two. That mismatch was used for web cache poisoning (the cache key holds a harmless value, while the app uses the injected one).
 
-- **ASP.NET/IIS**: Uses the first occurrence of the parameter
-- **PHP/Apache**: Uses the last occurrence of the parameter
-- **JSP/Tomcat**: Uses the first occurrence of the parameter
-- **Perl CGI/Apache**: Concatenates all occurrences with a comma delimiter
-- **Python/Flask**: Builds an array of values
-- **Node.js/Express**: Uses the first occurrence by default
+## Server-side parameter pollution (into internal requests)
 
-### Notes and modern caveats
+The more valuable variant: the back end builds **its own** request to an internal API from your input, without encoding it.
 
-- Node.js `express` uses either `querystring` (first-wins) or `qs` (arrays/last-wins). `app.set('query parser', 'extended')` changes behavior. Many middlewares assume `param[]=a&param[]=b` for arrays; duplicates without `[]` can produce surprising results.
-- Spring MVC/Spring Boot binders often collect duplicates into lists; API gateways (Kong, APIGEE, NGINX, Cloudflare) may collapse/normalize differently than backends.
-- JSON duplicate keys: most parsers accept last-wins; some gateways reject duplicates while backends accept, creating precedence gaps.
-- Cookies: duplicate cookie names and comma/semicolon handling vary by proxies/agents.
+**Query-string injection.** If `GET /search?name=peter` makes the server call `GET http://internal/users?name=peter&public=true`:
+- `name=peter%26x=y`: an error such as "invalid parameter x" shows that your `&` reached the internal request.
+- `name=peter%23`: `#` truncates the rest of the internal query (`&public=true` disappears), which can lift a restriction.
+- `name=peter%26name=carlos`: adds a second `name`, and the internal API's precedence (see the table) decides which one wins.
+- `name=peter%26field=email`, or other parameter names you guess from documentation or errors: adds internal-only parameters.
 
-HPP attacks leverage these inconsistencies in parameter handling across application layers, servers, proxies, and frameworks. Two main types of HPP exist:
+**REST path injection.** If the value becomes a path segment (`http://internal/users/{name}/profile`):
+- `peter%2f..%2fadmin` or `peter%2f%2e%2e%2fadmin`: traversal inside the internal URL;
+- `peter%3fx=y`: starts a query string;
+- `peter%23`: truncates the rest.
+Map the internal API by walking up the path (`..%2f..%2f`) and reading the errors.
 
-1. **Server-side HPP**: Exploiting the server's handling of multiple parameters
-2. **Client-side HPP**: Manipulating parameters that are later processed by client-side code
+**Structured data injection.** If the value goes into an internal JSON or XML body, try closing the string: `peter","role":"admin`, or `peter</name><role>admin</role><name>`.
 
-## Hunt
+Prove impact with your own accounts: read your second account's internal fields, or reach an internal endpoint's harmless response.
 
-### Identifying HPP Vulnerabilities
+## JSON interoperability
 
-```mermaid
-sequenceDiagram
-    participant Attacker
-    participant WebApp
-    participant Backend
+JSON parsers also disagree (from Bishop Fox's 2021 research on JSON interoperability):
 
-    Attacker->>WebApp: Request with duplicate parameter<br/>param=safe&param=malicious
-    Note over WebApp: Layer 1 processes first value
-    WebApp->>Backend: Forward request to backend
-    Note over Backend: Layer 2 processes last value
-    Backend->>WebApp: Process with malicious value
-    WebApp->>Attacker: Response
-```
+- **Duplicate keys:** `{"role":"user","role":"admin"}`. Some parsers keep the first value, most keep the last.
+- **Key collisions through character handling:** invalid Unicode or a stray byte in a key (`"role\ud888"`), which some parsers drop or truncate so the key becomes `role` while others keep it distinct.
+- **Comments and trailing data:** `/* */`, `//` and garbage after the closing brace, which lenient parsers accept and strict ones reject.
+- **Large numbers:** `1e309`, very long integers, or `-0`, which parse to different values in different languages (float rounding, infinity, big-integer libraries).
 
-#### Testing Parameter Handling
+These matter when a gateway or validator parses the JSON with one library and the service uses another.
 
-1. Identify forms and request parameters
-2. Test duplicate parameters with different values:
+## Client-side HPP
 
-   ```
-   // Original request
-   https://example.com/search?param=value1
+When a value is reflected into a link or form that the page builds, an encoded `&` injects an extra parameter into that link. For example, `?lang=en%26action=unsubscribe` producing `<a href="/settings?lang=en&action=unsubscribe">`. Social-sharing buttons and "share this page" links that embed the current URL are classic cases: an extra `text=` or `url=` parameter overrides the shared content. Impact needs a user to click a link they trust, so demonstrate it with your own account.
 
-   // Test request
-   https://example.com/search?param=value1&param=value2
-   ```
+## Related skills
 
-3. Observe application behavior
-4. Identify which value is used (first, last, concatenated)
+- WAF bypass by splitting a payload across duplicated parameters (ASP.NET joins them with commas): `offensive-waf-bypass`.
+- GraphQL aliases and batching: `offensive-graphql`.
+- Duplicate `Transfer-Encoding` and `Content-Length` headers: `offensive-request-smuggling`.
 
-#### Vulnerable Scenarios
+## Reporting
 
-- **Parameter Overriding**: Search for places where parameters might be overridden
-- **Request Proxies**: Applications forwarding requests to other services
-- **Query String Processing**: Applications that process query strings manually
-- **Multiple-Layer Processing**: Applications where parameters pass through multiple layers
-- **OAuth/SAML Flows**: Authentication flows where parameters may be manipulated
-
-### Testing Techniques
-
-#### URL Parameter Pollution
-
-```
-# Original URL
-https://target.com/page?parameter=original_value
-
-# Polluted URL
-https://target.com/page?parameter=original_value&parameter=malicious_value
-```
-
-#### Form Parameter Pollution
-
-1. Intercept a legitimate form submission
-2. Add duplicate parameters with different values:
-
-   ```
-   // Original POST body
-   parameter=original_value
-
-   // Modified POST body
-   parameter=original_value&parameter=malicious_value
-   ```
-
-#### Hybrid Parameter Pollution
-
-Combining parameters in both URL and POST body:
-
-```
-// URL
-https://target.com/page?parameter=url_value
-
-// POST body
-parameter=body_value
-```
-
-#### JSON Parameter Pollution
-
-Testing duplicate keys in JSON objects:
-
-```json
-{
-  "parameter": "value1",
-  "parameter": "value2"
-}
-```
-
-Also test:
-
-```http
-Cookie: role=user; role=admin
-X-Role: user
-X-Role: admin
-```
-
-Observe which value the application trusts.
-
-#### GraphQL Parameter Pollution
-
-GraphQL queries can be polluted through aliasing, batch mutations, and duplicate variables:
-
-```graphql
-# Alias pollution - bypass rate limits
-query {
-  a: user(id: 1) {
-    name
-    email
-  }
-  b: user(id: 2) {
-    name
-    email
-  }
-  c: user(id: 3) {
-    name
-    email
-  }
-  # ... repeat to z or beyond
-}
-
-# Variable pollution
-query ($id: Int!, $id: Int!) {
-  user(id: $id) {
-    name
-  }
-}
-
-# Batch mutation pollution
-mutation {
-  a: redeemCoupon(code: "SAVE50") {
-    success
-  }
-  b: redeemCoupon(code: "SAVE50") {
-    success
-  }
-  c: redeemCoupon(code: "SAVE50") {
-    success
-  }
-}
-```
-
-#### WebSocket Parameter Pollution
-
-WebSocket connections can carry polluted parameters in the upgrade request or message payloads:
-
-```http
-GET /chat HTTP/1.1
-Host: vulnerable.com
-Upgrade: websocket
-Connection: Upgrade
-Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==
-Sec-WebSocket-Version: 13
-
-# URL with polluted params
-ws://vulnerable.com/chat?token=valid&token=malicious&room=1&room=admin
-```
-
-```json
-// WebSocket message payload pollution
-{
-  "action": "sendMessage",
-  "room": "public",
-  "room": "admin",
-  "message": "test"
-}
-```
-
-#### Parameter Array Notation Pollution
-
-Different frameworks handle array notation differently, creating pollution opportunities:
-
-```http
-# PHP - expects brackets
-param[]=value1&param[]=value2
-
-# Express (qs parser) - bracket optional
-param=value1&param=value2
-
-# Rails - numeric indices
-param[0]=value1&param[1]=value2
-
-# Mixed notation confusion
-param=single&param[]=array1&param[0]=indexed
-```
-
-**Testing strategy:**
-
-1. Test with `param=a&param=b` (no brackets)
-2. Test with `param[]=a&param[]=b` (array notation)
-3. Test with `param[0]=a&param[1]=b` (indexed)
-4. Mix notations to confuse parsers
-
-#### Parameter Cloaking
-
-Using encoding and case variations to bypass filters:
-
-```http
-# URL encoding variations
-param=value1&par%61m=value2
-param=value1&PARAM=value2
-
-# Double/triple encoding
-param=value1&par%2561m=value2
-
-# Unicode normalization
-param=value1&pαram=value2  # Greek alpha instead of 'a'
-
-# Null byte injection (legacy)
-param=value1&param%00=value2
-```
-
-## Vulnerabilities
-
-### Common HPP Vulnerabilities
-
-```mermaid
-graph LR
-    subgraph "HPP Attack Vectors"
-    A[HTTP Parameter Pollution] --> B[Access Control Bypass]
-    A --> C[Request Forgery Enhancement]
-    A --> D[Data Manipulation]
-    A --> E[API Vulnerabilities]
-
-    B --> B1[Parameter Override]
-    B --> B2[Permission Escalation]
-
-    C --> C1[CSRF Token Bypass]
-    C --> C2[SSRF Augmentation]
-
-    D --> D1[SQL Query Manipulation]
-    D --> D2[Filter Evasion]
-
-    E --> E1[Parameter Precedence]
-    E --> E2[OAuth Manipulation]
-    end
-```
-
-#### Access Control Bypass
-
-- **Parameter Override**: Overriding security-related parameters
-  ```
-  https://example.com/admin?access=false&access=true
-  ```
-- **Permission Escalation**: Adding administrative parameters
-  ```
-  https://example.com/profile?user=victim&user=admin
-  ```
-
-#### Request Forgery Enhancement
-
-- **CSRF Token Bypass**: Duplicating anti-CSRF tokens
-  ```
-  https://example.com/transfer?token=valid_token&token=random_value&amount=1000
-  ```
-- **SSRF Augmentation**: Overriding restricted URLs
-  ```
-  https://example.com/fetch?url=safe.com&url=internal.server
-  ```
-
-#### Data Manipulation
-
-- **SQL Query Manipulation**: Influencing SQL queries
-  ```
-  https://example.com/products?category=1&category=1 OR 1=1
-  ```
-- **Filter Evasion**: Bypassing input filters
-  ```
-  https://example.com/search?q=safe_value&q=<script>alert(1)</script>
-  ```
-
-#### API Vulnerabilities
-
-- **Parameter Precedence Confusion**: Different parameter precedence between API gateway and backend
-- **GraphQL Parameter Pollution**: Duplicate variables in GraphQL queries
-- **OAuth Parameter Manipulation**: Manipulating OAuth redirect flows
-- **Header/Cookie Pollution**: Conflicting header values across CDN → WAF → app layers
-
-### Impact Scenarios
-
-#### Authentication Bypass
-
-```
-# Application authenticates using the first parameter but authorizes using the last
-https://example.com/login?role=user&role=admin
-```
-
-#### WAF Bypass
-
-```
-# WAF checks the first parameter, backend processes the last
-https://example.com/search?q=safe&q=<script>alert(1)</script>
-```
-
-#### XML External Entity (XXE) via HPP
-
-```
-# Bypassing XML filtering by parameter pollution
-https://example.com/upload?xml=safe&xml=<!DOCTYPE test [ <!ENTITY xxe SYSTEM "file:///etc/passwd"> ]>
-```
-
-#### API Gateway vs Backend Precedence
-
-```
-# Gateway picks first id, backend picks last id -> IDOR/AC bypass
-/api/user?id=123&id=999
-```
-
-## Methodologies
-
-### Tools
-
-- **Burp Suite Pro**: Parameter pollution testing via Repeater and Intruder
-- **OWASP ZAP**: HTTP fuzzer for parameter testing
-- **Param Miner**: Extension for discovering hidden parameters
-- **HPP Finder**: Specialized tool for HPP vulnerability detection
-- **Burp Repeater (Parallel)**: Validate precedence across layers quickly
-- **Schemathesis**: Fuzz OpenAPI-defined endpoints for duplicate-field handling
-
-### Testing Methodology
-
-```mermaid
-flowchart TD
-    A[HPP Testing Methodology] --> B[Initial Discovery]
-    A --> C[Exploit Development]
-    A --> D[Impact Assessment]
-
-    B --> B1[Map application parameters]
-    B --> B2[Test duplicate parameters]
-    B --> B3[Document behavior]
-
-    C --> C1[Access control testing]
-    C --> C2[Security control bypass]
-    C --> C3[API security testing]
-
-    D --> D1[Authentication bypass]
-    D --> D2[Authorization bypass]
-    D --> D3[Data manipulation]
-```
-
-#### Initial Discovery
-
-1. Map all application parameters (URL, form, cookie, header)
-2. Test each parameter with duplicates to observe behavior
-3. Document how different application components handle parameter duplication
-
-#### Exploiting HPP for Web Application Testing
-
-1. **Access Control Testing**:
-
-   ```
-   # Test privileged parameter override
-   https://example.com/admin?admin=false&admin=true
-
-   # Test user context override
-   https://example.com/profile?id=attacker&id=victim
-   ```
-
-2. **Security Control Bypass**:
-
-   ```
-   # Test CSRF token pollution
-   token=legitimate&token=fake
-
-   # Test parameter validation bypass
-   param=valid_value&param=malicious_value
-   ```
-
-3. **API Security Testing**:
-
-   ```
-   # Test API parameter handling
-   /api/v1/user?id=123&id=456
-
-   # Test with different content types
-   Content-Type: application/json
-   {"id": "123", "id": "456"}
-   ```
-
-4. **HTTP Request Smuggling via HPP**:
-
-   ```
-   # Testing inconsistent interpretation
-   Transfer-Encoding: chunked
-   Transfer-Encoding: identity
-   ```
-
-5. **Header/Cookie Pollution**:
-
-```
-Cookie: session=abc; session=attacker
-X-Forwarded-Proto: http
-X-Forwarded-Proto: https
-```
-
-### Real-World Test Cases
-
-#### E-commerce Application Testing
-
-```
-# Price manipulation
-https://shop.com/checkout?price=100&price=1
-
-# Quantity override
-https://shop.com/cart?quantity=1&quantity=100
-```
-
-#### Banking Application Testing
-
-```
-# Amount parameter pollution
-https://bank.com/transfer?amount=100&amount=10000
-
-# Recipient override
-https://bank.com/transfer?to=legitimate&to=attacker
-```
-
-#### CMS Admin Testing
-
-```
-# Permission bypass
-https://cms.com/edit?permission=read&permission=write
-
-# User impersonation
-https://cms.com/admin?user=admin&user=victim
-```
-
-#### Social Sharing Button Parameter Pollution
-
-A specific case of parameter pollution that affects social sharing functionality:
-
-1. **Testing Methodology**:
-
-   ```
-   # Original share URL
-   https://target.com/article
-
-   # Polluted share URL
-   https://target.com/article?u=https://attacker.example&text=malicious_text
-   ```
-
-2. **Common Parameters**:
-   - `u` or `url`: The URL to be shared
-   - `text`: Custom text for the share
-   - `title`: Title of the shared content
-   - `description`: Description for the shared content
-
-3. **Impact**:
-   - Redirect users to malicious sites
-   - Modify shared content
-   - Social engineering attacks
-   - Brand reputation damage
-
-4. **Testing Steps**:
-   - Identify social sharing functionality
-   - Analyze original share parameters
-   - Append malicious parameters
-   - Test each social platform separately
-   - Verify if malicious content appears in share preview
-
-## Real-World Cases and CVEs
-
-### Notable Parameter Pollution Vulnerabilities
-
-1. **CVE-2021-41773 - Apache HTTP Server Path Traversal**:
-   - Parameter pollution in URL path normalization
-   - Multiple encoded path segments bypassed access controls
-   - Impact: Remote code execution via CGI scripts
-
-2. **CVE-2018-8033 - Apache OFBiz**:
-   - Parameter pollution in authentication bypass
-   - Duplicate parameters in login form bypassed security checks
-   - Impact: Administrative access without credentials
-
-3. **HPP in OAuth Implementations (Multiple Vendors)**:
-   - Duplicate `redirect_uri` parameters in OAuth flows
-   - Gateway checked first parameter, backend used last
-   - Impact: Account takeover via malicious redirect
-
-4. **API Gateway vs Backend Precedence (Bug Bounty)**:
-   - AWS API Gateway processed first `id` parameter
-   - Backend Lambda function processed last `id` parameter
-   - Impact: IDOR allowing access to other users' data
-
-5. **GraphQL Rate Limit Bypass (Multiple Platforms)**:
-   - Aliased queries bypassed per-query rate limits
-   - 100+ identical operations in single request
-   - Impact: Account enumeration, resource exhaustion
-
-6. **WAF Bypass via HPP (Generic)**:
-   - WAF inspected first parameter for XSS/SQLi
-   - Backend processed last parameter
-   - Impact: Complete WAF bypass for injection attacks
-
-### Impact Ratings
-
-- **Critical**: HPP enables authentication/authorization bypass or RCE
-- **High**: HPP allows WAF bypass, payment manipulation, or privilege escalation
-- **Medium**: HPP bypasses rate limiting or validation controls
-- **Low**: HPP causes logic errors with minimal security impact
-
-### Common Bug Bounty Targets
-
-- E-commerce checkout flows (price/quantity parameters)
-- OAuth/SAML redirect parameters
-- API endpoints with pagination/filtering
-- File upload with filename/path parameters
-- Social sharing functionality
-- Payment processing integrations
-- Multi-step wizards/forms
-
-## Remediation Recommendations
-
-- **Consistent Parameter Handling**: Implement consistent handling across all application layers
-- **Parameter Validation**: Validate parameters before processing
-- **Framework Awareness**: Understand how your framework handles duplicate parameters
-- **Web Application Firewall**: Configure WAF to detect parameter pollution attempts
-- **API Gateway Rules**: Implement rules to reject duplicate parameters
-- **Canonicalization**: Convert parameters to a standard form before processing
-- **Schema Enforcement**: Use JSON Schema/OpenAPI validation to reject duplicates and unexpected fields
-- **Drop Duplicates at the Edge**: Normalize parameters at CDN/API gateway and log events
-- **Explicit Parser Settings**: e.g., in Express set a custom query parser and explicitly forbid duplicates without `[]` suffix for arrays
-- **GraphQL Query Complexity Limits**: Enforce maximum query depth and alias counts
-- **WebSocket Frame Validation**: Parse and validate WS message structures consistently with HTTP parameter handling
-
+Show which component reads which value, with paired requests, and the effect on your second account or the internal request. Fix: reject duplicate parameters where only one is expected, use one parser along the whole request path, and encode values when building internal URLs and bodies.

@@ -160,7 +160,7 @@
       "name": "offensive-oauth",
       "category": "auth",
       "path": "Skills/auth/offensive-oauth/SKILL.md",
-      "description": "OAuth 2.0 attack checklist: authorization code interception, redirect_uri bypass, CSRF on OAuth flow, state parameter abuse, open redirector chaining, token leakage via Referer, PKCE bypass, and scope escalation. Use when testing OAuth implementations in web apps or bug bounty."
+      "description": "OAuth 2.0 and OpenID Connect attacks for authorized testing: recon via .well-known metadata, redirect_uri validation bypasses, missing or unbound state (login and account-linking CSRF), PKCE downgrade and omission, code reuse and client binding, tokens for other clients accepted, response_type/response_mode switching with leak gadgets (dirty dancing), unverified-email and mutable-claim account merging, pre-account takeover, mix-up attacks (RFC 9207), server-side fetches via request_uri and dynamic registration, mobile custom-scheme hijacking, and OAuth on MCP servers. Victim steps use your own second account. Use when a target offers social login, SSO or delegated API access."
     },
     {
       "name": "offensive-cicd-pipeline",
@@ -406,7 +406,7 @@
       "name": "offensive-file-upload",
       "category": "web",
       "path": "Skills/web/offensive-file-upload/SKILL.md",
-      "description": "File upload vulnerability checklist: MIME type bypass, extension bypass, magic byte manipulation, path traversal in filenames, stored XSS via SVG/HTML upload, server-side processing attacks, and race conditions. Use for assessing file upload endpoints in web app pentests or bug bounty."
+      "description": "File upload testing for authorized assessments: mapping the storage and processing pipeline, extension, Content-Type, magic-byte and Content-Disposition (filename*) bypasses, .htaccess, .user.ini and web.config uploads, metadata payloads, path traversal and Zip Slip, processor bugs (ImageMagick CVE-2022-44268, Ghostscript CVE-2024-29510, ExifTool, PDF.js CVE-2024-4367, ffmpeg), stored XSS depending on how files are served, and presigned S3 POST/PUT policy flaws. Proof files print a fixed marker; no web shells; DoS tests only with permission. Use when an app accepts file uploads."
     },
     {
       "name": "offensive-graphql",
@@ -418,37 +418,37 @@
       "name": "offensive-idor",
       "category": "web",
       "path": "Skills/web/offensive-idor/SKILL.md",
-      "description": "IDOR (Insecure Direct Object Reference) testing checklist: object ID enumeration, horizontal/vertical privilege escalation, GUID predictability, indirect references via hashes, chained IDOR, and API endpoint IDOR. Use for web app pentests and bug bounty IDOR discovery."
+      "description": "IDOR / broken object level authorization (BOLA) for authorized web and API testing: mapping object references (path, body, headers, GraphQL, WebSockets), two-owned-account proof, Autorize/Auth Analyzer replay, variations (moving or duplicating IDs, arrays, type changes, old API versions, method switching, tenant headers, ID type confusion, bulk and export endpoints), blind and write-only IDOR, predictable identifiers (UUIDv1 sandwich, MongoDB ObjectId, Hashids/Sqids, encoded IDs), leaked IDs, and presigned-URL signing endpoints. No range enumeration of real users. Use when an app references objects by ID."
     },
     {
       "name": "offensive-open-redirect",
       "category": "web",
       "path": "Skills/web/offensive-open-redirect/SKILL.md",
-      "description": "Open redirect vulnerability checklist: parameter identification, bypass techniques (URL encoding, double slashes, CRLF injection, protocol handlers), chaining with OAuth/SSRF, and impact escalation paths. Use for web app testing and bug bounty open redirect discovery."
+      "description": "Open redirect testing for authorized assessments, organised around impact: server-side 3xx versus DOM-based redirects (only DOM sinks run javascript:), parameter and sink discovery, validation bypasses (backslash, tab stripping, userinfo, fragments, Unicode dot, encodings, redirect chains), CRLF header injection in the redirect target, and chains to OAuth code theft, SSRF allow-list bypass, XSS and token leakage, plus a host-exact check script. Victim steps use your own second account. Use when a parameter or script controls where the browser is sent."
     },
     {
       "name": "offensive-parameter-pollution",
       "category": "web",
       "path": "Skills/web/offensive-parameter-pollution/SKILL.md",
-      "description": "HTTP parameter pollution (HPP) checklist: duplicate parameter injection, backend vs frontend parsing differences, WAF bypass via HPP, server-side vs client-side HPP, and practical exploitation patterns. Use when testing web applications for parameter handling flaws."
+      "description": "HTTP parameter pollution for authorized testing: a duplicate-parameter precedence table for PHP, ASP.NET, Tomcat, Spring, Flask, Django, Rails, Express, Go and Perl; array type confusion; separator differentials (; vs &, CVE-2021-23336); server-side parameter pollution into internal API query strings, REST paths and JSON/XML bodies; JSON interoperability (duplicate keys, key collisions, comments, large numbers); and client-side HPP in generated links. Use when a request passes through several parsers, such as a WAF, a validator and the app, or when user input is embedded in a back-end request."
     },
     {
       "name": "offensive-race-condition",
       "category": "web",
       "path": "Skills/web/offensive-race-condition/SKILL.md",
-      "description": "Race condition (TOCTOU) testing checklist: identifying timing windows, Burp Suite Turbo Intruder, Last-Byte sync technique, rate limit bypass, double-spend attacks, and concurrent request exploitation. Use for web app race condition testing or bug bounty time-of-check-to-time-of-use bugs."
+      "description": "Web application race conditions for authorized testing, following the predict-probe-prove methodology: limit overrun (coupons, gift cards, withdrawals), rate-limit and 2FA counter bypass, partial-construction races, single-use token state confusion, multi-endpoint alignment and connection warming, session-lock handling, the HTTP/2 single-packet attack (about 1 ms spread) versus HTTP/1.1 last-byte sync, and first-sequence sync. Tools: Burp Repeater tab groups, Turbo Intruder, h2spacex. Own accounts, minimum amounts, stop at the first win. Use when an endpoint checks then updates shared state. Filesystem and kernel races are in offensive-toctou."
     },
     {
       "name": "offensive-rce",
       "category": "web",
       "path": "Skills/web/offensive-rce/SKILL.md",
-      "description": "Remote Code Execution testing checklist: OS command injection, SSTI-to-RCE, deserialization RCE, file upload RCE, XXE with SSRF to RCE, RCE via dependency confusion, and CVE-based RCE patterns. Use for web app pentests and bug bounty RCE discovery."
+      "description": "Remote code execution for authorized testing. Owns OS command injection (separators per shell, time and DNS-based blind detection, working filter bypasses), argument/option injection (git, ssh, tar, curl, wget, find; PHP-CGI CVE-2024-4577), expression-language injection (SpEL, OGNL, EL, Log4Shell lookups) and PHP LFI-to-RCE (filter chains, pearcmd.php, session and log poisoning), plus recent RCE CVEs. Routes SSTI, deserialization, file upload, SQLi, XXE and dependency confusion to their own skills. Proof is id/hostname, a delay or an OAST hit, never shells or persistence. Use when user input may reach a shell, a command's arguments, an expression evaluator or a PHP include."
     },
     {
       "name": "offensive-request-smuggling",
       "category": "web",
       "path": "Skills/web/offensive-request-smuggling/SKILL.md",
-      "description": "HTTP request smuggling checklist: CL.TE, TE.CL, TE.TE variants, detection with timing and differential responses, WAF bypass, cache poisoning, credential hijacking, and request smuggling via HTTP/2. Use when testing reverse proxy/load balancer configurations."
+      "description": "HTTP request smuggling (desync) for authorized testing: CL.TE, TE.CL and TE.TE obfuscation, CL.0, TE.0, 0.CL and Expect-based desyncs, HTTP/2 downgrade (H2.CL, H2.TE, CRLF and pseudo-header injection, request tunnelling), client-side (browser-powered) and pause-based desync, h2c and WebSocket tunnels. Covers timing probes, differential confirmation, ruling out pipelining and connection-locked false positives, and impact gadgets ranked by collateral risk. Tools: HTTP Request Smuggler, Burp Repeater, Turbo Intruder, h2csmuggler. Use when a target sits behind a CDN, load balancer, WAF or reverse proxy."
     },
     {
       "name": "offensive-sqli",
@@ -460,7 +460,7 @@
       "name": "offensive-ssrf",
       "category": "web",
       "path": "Skills/web/offensive-ssrf/SKILL.md",
-      "description": "Server-Side Request Forgery testing checklist: SSRF discovery, blind SSRF with out-of-band, cloud metadata endpoints (AWS/GCP/Azure), SSRF filter bypass techniques (IP encoding, DNS rebinding, redirect chains), and SSRF to RCE escalation. Use for web app SSRF testing and bug bounty."
+      "description": "Server-side request forgery for authorized testing: finding URL-fetching sinks (webhooks, previews, importers, PDF and headless renderers, OAuth/OIDC metadata, AI-agent fetch tools), blind detection with OAST, cloud metadata endpoints with their header and method requirements (AWS IMDSv1/v2, ECS, EKS Pod Identity, Lambda, GCP, Azure, Oracle), filter bypasses (IP encodings, parser confusion, 307/308 redirects, DNS rebinding), gopher/file/dict schemes, recent CVEs (Next.js, axios), and internal pivot targets. Default proof is reachability plus identity, never using credentials. Use when an app fetches a URL or host you can influence."
     },
     {
       "name": "offensive-ssti",
@@ -472,19 +472,19 @@
       "name": "offensive-waf-bypass",
       "category": "web",
       "path": "Skills/web/offensive-waf-bypass/SKILL.md",
-      "description": "WAF bypass techniques checklist: encoding bypass (URL/HTML/Unicode/double encoding), case variation, comment injection, HTTP header manipulation, chunked encoding, IP rotation, timing attacks, and payload obfuscation per WAF vendor. Use when WAF is blocking payloads during web app tests."
+      "description": "WAF bypass for authorized testing, at the transport, parser and origin level: fingerprinting (Cloudflare, AWS WAF, Akamai, Imperva, F5, Azure), body-inspection limits and padding (AWS WAF 8/16 KB, nowafpls), content-type, multipart, JSON and charset parser differentials (WAFFLED, ibm037), path-normalization differentials, origin discovery and Cloudflare-allowlisted origins, and testing whether CAPTCHAs and bot checks are verified server-side. Payload-level evasion lives in each bug-class skill. Checks program rules on IP rotation, CAPTCHA solving and origin testing; no DoS. Use when a WAF blocks payloads against an in-scope target."
     },
     {
       "name": "offensive-xss",
       "category": "web",
       "path": "Skills/web/offensive-xss/SKILL.md",
-      "description": "Cross-Site Scripting testing checklist: stored/reflected/DOM/blind XSS discovery, polyglot payloads, CSP bypass, XSS filter bypass, event handler injection, DOM clobbering, mutation XSS, and impact escalation (session hijack, phishing, keylogging). Use for web app XSS testing and bug bounty."
+      "description": "Cross-site scripting for authorized testing: context-to-payload table (HTML, attributes, URLs, JS strings, template literals, raw-text elements), DOM XSS sources and sinks, postMessage handlers, DOM clobbering, client-side prototype pollution gadgets, AngularJS/Vue template injection, framework sinks (React, Vue, Angular, Svelte, Astro, markdown), mutation XSS and sanitizer bypasses, blind XSS with self-hosted collectors, CSP bypasses (base-uri, nonces, strict-dynamic gadgets, JSONP), and HttpOnly-aware account-takeover PoCs. Tools: DOM Invader, Dalfox, xsshunter-express, CSP Evaluator. Use when user input is reflected, stored or processed in a page's DOM."
     },
     {
       "name": "offensive-xxe",
       "category": "web",
       "path": "Skills/web/offensive-xxe/SKILL.md",
-      "description": "XML External Entity injection testing checklist: classic XXE, blind XXE (out-of-band), XXE via file upload (SVG/docx), XXE in SOAP/REST, error-based XXE, XInclude attacks, and XXE filter bypass. Use for web app XXE testing and bug bounty."
+      "description": "XML external entity injection for authorized testing: finding XML inputs (SOAP, content-type switching, SVG, DOCX/XLSX, SAML, RSS, build files), which parsers are still vulnerable by default (Java JAXP) and which only with unsafe flags (libxml2 NOENT/DTDLOAD, old .NET, lxml), in-band, out-of-band via external DTD, error-based including local-DTD repurposing for no-egress targets, XInclude, XSLT injection, GET-only SSRF through XXE, and UTF-16 encoding evasion. Tools: Burp Collaborator, dtd-finder, oxml_xxe, xxeserv. Proof uses a harmless file; DoS stays theoretical. Use when a target parses XML you can influence."
     },
     {
       "name": "offensive-bluetooth-ble",
@@ -568,7 +568,7 @@
       "name": "offensive-zigbee-thread-matter",
       "category": "wireless",
       "path": "Skills/wireless/offensive-zigbee-thread-matter/SKILL.md",
-      "description": "Zigbee, Thread, and Matter mesh-protocol attack methodology — IEEE 802.15.4 sniffing with TI CC2531 / CC2540 / Sonoff Zigbee Dongle E, KillerBee toolkit, Touchlink commissioning abuse with the well-known transport key, replay/injection attacks, Zigbee Cluster Library command abuse for door locks and bulbs, Thread network credential theft, Matter commissioning chain analysis, and 6LoWPAN/IPv6 routing exploitation. Use when targeting smart-home or commercial mesh deployments, Zigbee-based door locks, lighting, or sensor networks."
+      "description": "Zigbee, Thread, and Matter mesh-protocol attack methodology — IEEE 802.15.4 sniffing with TI CC2531 / CC2652 or Sonoff Zigbee dongles (Dongle-P CC2652P, Dongle-E EFR32MG21), KillerBee toolkit, Touchlink commissioning abuse with the well-known transport key, replay/injection attacks, Zigbee Cluster Library command abuse for door locks and bulbs, Thread network credential theft, Matter commissioning chain analysis, and 6LoWPAN/IPv6 routing exploitation. Use when targeting smart-home or commercial mesh deployments, Zigbee-based door locks, lighting, or sensor networks."
     }
   ],
   "skill_count": 74,
