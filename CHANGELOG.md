@@ -4,6 +4,12 @@ All notable changes to `claude-red` are documented here. The library follows a p
 
 ## [Unreleased]
 
+### Fork changes (RunnyBabbit23/Claude-Red, from a Mythos 5.2 content review)
+
+- **Removed / merged (79 → 74 skills):** `offensive-api-abuse` merged into `offensive-api-security` (pagination, key leakage, endpoint discovery); `offensive-osint-methodology` merged into `offensive-osint` (Investigation Methods section); `offensive-fuzzing-course` labs moved to `offensive-fuzzing/references/labs.md`; `offensive-exploit-dev-course` (unfinished duplicate) replaced by a learning-path table in `offensive-exploit-development`; `offensive-keylogger-arch` dropped.
+- **Safety:** every skill opens with a shared scope-and-safety section; destructive defaults defused; placeholder domains changed to `.example`.
+- **Accuracy:** high/medium findings fixed in 27 skills; four giant course skills split into an index plus `references/`; descriptions under 1024 characters; dead links fixed.
+
 ### Changed
 
 - Replaced an inactive EXIF viewer reference in `offensive-osint` with a browser-local metadata viewer and added evidence-corroboration guidance.

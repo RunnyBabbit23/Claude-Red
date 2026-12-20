@@ -1,6 +1,6 @@
 ---
 name: offensive-api-security
-description: "Comprehensive API security testing methodology covering REST, gRPC, and WebSocket attack surfaces. Addresses the OWASP API Security Top 10 2023 including BOLA/IDOR, broken authentication, broken object property level authorization (excessive data exposure and mass assignment), unrestricted resource consumption, BFLA, sensitive business flows, SSRF, security misconfiguration, inventory management, and unsafe consumption of third-party APIs. Includes REST-specific attacks such as HTTP verb tampering, content-type switching, and parameter pollution. Covers gRPC exploitation through protobuf interception, reflection API enumeration, and metadata injection. Addresses WebSocket vulnerabilities including origin bypass, message injection, and cross-site WebSocket hijacking. Provides tooling guidance for Burp Suite, Postman, grpcurl, websocat, and mitmproxy. Each technique includes detection signatures and defensive indicators so you understand what artifacts your testing leaves behind. Designed for authorized penetration testing engagements against API-driven architectures."
+description: "REST, gRPC and WebSocket API testing mapped to the OWASP API Security Top 10 2023: BOLA/IDOR, broken authentication, object property level authorization (excessive data exposure, mass assignment), resource consumption and rate limits, BFLA, sensitive business flows, SSRF, misconfiguration, inventory and versioning, and unsafe consumption of third-party APIs. Also covers verb tampering and content-type switching, gRPC reflection and metadata, WebSocket origin checks and CSWSH, pagination and cursor abuse, API key leakage, and undocumented endpoint discovery. Tools: Burp Suite, Postman, grpcurl, websocat, mitmproxy. Use when a target exposes an API; for logic flaws, GraphQL, JWTs, races or webhooks, see the dedicated skills."
 ---
 
 ## Scope and safety (read first)
@@ -32,7 +32,9 @@ You are conducting authorized security assessments against API-driven applicatio
 9. Check for SSRF via URL-accepting parameters and webhook configurations.
 10. API6 (sensitive business flows): find flows that hurt the business when automated (signup, checkout, referral, booking) and check for anti-automation; see offensive-business-logic.
 11. API10 (unsafe consumption): find data the API takes from third-party APIs or webhooks and test it as untrusted input (injection, redirects, oversized responses).
-12. Document findings with reproduction steps and severity ratings.
+12. Check pagination and cursors for over-fetching, leaked API keys in clients and repos, and undocumented endpoints (sections below).
+13. For logic flaws across call chains, GraphQL, races, JWTs and webhooks, use offensive-business-logic, offensive-graphql, offensive-race-condition, offensive-jwt and offensive-ssrf.
+14. Document findings with reproduction steps and severity ratings.
 
 ---
 
@@ -462,6 +464,113 @@ curl -s -D - -o /dev/null -H "Origin: null" \
 # Security header audit
 curl -s -D - -o /dev/null "https://target.example.com/api/v1/health" 2>&1 | \
   grep -iE "x-content-type|x-frame|strict-transport|content-security|x-powered-by|server:"
+```
+
+---
+
+*The next three sections came from the former offensive-api-abuse skill; its other material lives in offensive-business-logic, offensive-graphql, offensive-race-condition, offensive-jwt and offensive-ssrf.*
+
+## Pagination Exploitation
+
+Pagination mechanisms can leak total record counts, expose data through cursor manipulation, and allow complete database enumeration when not properly constrained.
+
+```bash
+# Probe pagination boundaries and abuse page size
+curl -s -H "Authorization: Bearer $TOKEN" \
+  "https://target.example.com/api/v1/users?page=1&per_page=1" | \
+  jq '{total: .total, total_pages: .total_pages, current_page: .page}'
+
+curl -s -H "Authorization: Bearer $TOKEN" \
+  "https://target.example.com/api/v1/users?page=1&per_page=999999" | jq 'length'
+
+curl -s -H "Authorization: Bearer $TOKEN" \
+  "https://target.example.com/api/v1/users?page=-1&per_page=100" | jq .
+```
+
+```bash
+# Cursor-based pagination manipulation
+echo "eyJpZCI6MTAwMX0=" | base64 -d  # Decode cursor: {"id":1001}
+
+# Forge a cursor to access arbitrary records
+forged_cursor=$(echo -n '{"id":1}' | base64 -w0)
+curl -s -H "Authorization: Bearer $TOKEN" \
+  "https://target.example.com/api/v1/users?cursor=${forged_cursor}&limit=100" | jq .
+
+# Sort and filter parameter injection
+curl -s -H "Authorization: Bearer $TOKEN" \
+  "https://target.example.com/api/v1/users?sort=password&order=asc" | jq .
+curl -s -H "Authorization: Bearer $TOKEN" \
+  "https://target.example.com/api/v1/users?filter[role]=admin" | jq .
+```
+
+---
+
+## API Key Leakage Patterns
+
+API keys leak through predictable channels. You systematically search for them across all exposure surfaces.
+
+```bash
+# Search public repositories for leaked keys
+gh api search/code -q '.items[] | {repo: .repository.full_name, path: .path}' \
+  --method GET -f "q=org:target-org api_key OR apikey OR api-key OR secret_key"
+
+gh api search/code -q '.items[] | {repo: .repository.full_name, path: .path, url: .html_url}' \
+  --method GET -f "q=org:target-org AKIA OR sk_live OR rk_live"
+```
+
+```bash
+# Client-side key extraction from JavaScript bundles
+curl -s "https://target.example.com/" | \
+  grep -oE 'src="[^"]*\.js[^"]*"' | sed 's/src="//;s/"//' | while read -r js_url; do
+    echo "=== Scanning: https://target.example.com${js_url} ==="
+    curl -s "https://target.example.com${js_url}" | grep -oiE \
+      '(api[_-]?key|api[_-]?secret|access[_-]?token|secret[_-]?key)["\x27]?\s*[:=]\s*["\x27][A-Za-z0-9+/=_-]{16,}["\x27]'
+done
+
+# Error message key leakage
+curl -s -X POST -H "Content-Type: application/json" \
+  -d '{"invalid": true}' "https://target.example.com/api/v1/connect" | \
+  grep -iE '(key|token|secret|password|credential)'
+```
+
+---
+
+## Undocumented Endpoint Discovery
+
+Production APIs frequently expose endpoints not listed in public documentation. You discover them through predictable naming patterns, debug routes, and application source analysis.
+
+```bash
+# Parameter discovery with Arjun
+arjun -u "https://target.example.com/api/v1/users" -m GET \
+  --headers "Authorization: Bearer $TOKEN" -t 10
+arjun -u "https://target.example.com/api/v1/users" -m POST \
+  --headers "Authorization: Bearer $TOKEN" -t 10
+
+# ParamSpider for URL parameter mining from web archives
+paramspider -d target.example.com --exclude woff,css,js,png,svg,jpg,gif
+```
+
+```bash
+# Endpoint brute-forcing with predictable naming patterns
+wordlist=(
+  "internal" "debug" "test" "dev" "staging" "beta"
+  "admin" "manage" "console" "dashboard" "config"
+  "health" "status" "metrics" "graphql" "playground"
+  "backup" "export" "import" "batch" "bulk" "webhook"
+)
+
+for word in "${wordlist[@]}"; do
+  for prefix in "/api/v1" "/api/v2" "/api/internal" "/api" "/_"; do
+    code=$(curl -s -o /dev/null -w "%{http_code}" \
+      -H "Authorization: Bearer $TOKEN" \
+      "${TARGET}${prefix}/${word}")
+    [ "$code" != "404" ] && [ "$code" != "000" ] && echo "[${code}] ${prefix}/${word}"
+  done
+done
+
+# Extract API routes from JavaScript bundles
+curl -s "https://target.example.com/static/js/main.js" | \
+  grep -oE '["'\'']/api/[a-zA-Z0-9/_-]+["'\'']' | sort -u
 ```
 
 ---
