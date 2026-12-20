@@ -220,13 +220,13 @@
       "name": "offensive-exploit-development",
       "category": "exploit-dev",
       "path": "Skills/exploit-dev/offensive-exploit-development/SKILL.md",
-      "description": "Exploit development operational guide: environment setup, debugging workflow, PoC development lifecycle, writing reliable exploits, using pwntools/pwndbg, heap exploitation techniques, and weaponization considerations. Use when actively developing exploits or setting up an exploit dev environment."
+      "description": "Exploit development workflow for authorized research: reproduce, triage the primitive, check mitigations, plan leak to control to payload, and make it reliable, with a clear proof-of-concept bar for bug bounty and disclosure. Covers Linux lab setup (pwninit, pwndbg/GEF, ROPgadget, one_gadget), a pwntools ret2libc skeleton, glibc 2.34+ heap routes (safe-linking, FSOP and House of Apple 2, exit handlers, libc GOT), Linux kernel primitives (msg_msg, pipe_buffer, cross-cache, Dirty Pagetable, DirtyCred, KPTI return) and Windows kernel primitives (token swap, I/O Ring). Use when turning a confirmed bug into a working PoC in a lab."
     },
     {
       "name": "offensive-mitigations",
       "category": "exploit-dev",
       "path": "Skills/exploit-dev/offensive-mitigations/SKILL.md",
-      "description": "Security mitigation reference and bypass catalog: ASLR, DEP/NX, RELRO, stack canaries, CFI, sandboxing, seccomp. Covers both detection of enabled mitigations and known bypass techniques. Use when assessing target hardening or planning exploit mitigation bypasses."
+      "description": "Exploit mitigation triage: detect what protects a target, then pick an approach. Linux userland (NX, ASLR/PIE, canaries, RELRO, FORTIFY, seccomp, glibc safe-linking and hook removal, CET user shadow stacks) via checksec and seccomp-tools; Linux kernel (KASLR, SMEP/SMAP with CR4 pinning, KPTI, IBT/kCFI, heap hardening, unprivileged userns/eBPF/io_uring restrictions, mseal, lockdown); ARM (PAC, BTI, MTE, Shadow Call Stack, GCS); Chrome (V8 sandbox, MiraclePtr); and a Windows summary (CFG, CET, ACG, HVCI, 24H2 kernel-address restrictions). Use when assessing target hardening or planning an exploit's bypass strategy."
     },
     {
       "name": "offensive-toctou",
@@ -250,7 +250,7 @@
       "name": "offensive-bug-identification",
       "category": "fuzzing",
       "path": "Skills/fuzzing/offensive-bug-identification/SKILL.md",
-      "description": "Systematic bug identification methodology: source code review patterns, black-box testing strategies, taint analysis, dangerous function hunting, data flow tracing, and automated scanning setup. Use for code audits, bug bounty triage, or building vulnerability identification pipelines."
+      "description": "Finding vulnerabilities before exploitation: choosing the target surface (web apps, OSS libraries, Windows components, the Linux kernel, browsers, drivers, hypervisors), source-to-sink review with per-language sink tables and authorization mapping, variant analysis with Semgrep and CodeQL, n-day diffing of open-source release tags, and binary patch diffing (Winbindex, Update Catalog and delta extraction, ghidriff, BinDiff, Diaphora, ipsw), with the EvilESP CVE-2022-34718 case study, plus dynamic confirmation, coverage (drcov, Lighthouse) and sanitizers. Ends at a confirmed bug with a minimal PoC. Use for code audits, bug bounty source review, variant hunting and patch analysis."
     },
     {
       "name": "offensive-fuzzing",
@@ -262,7 +262,7 @@
       "name": "offensive-vuln-classes",
       "category": "fuzzing",
       "path": "Skills/fuzzing/offensive-vuln-classes/SKILL.md",
-      "description": "Exploit development curriculum covering core vulnerability classes with real-world CVE case studies: stack/heap buffer overflows, use-after-free, integer overflows, format strings, type confusion, and race conditions. Use when learning or teaching vuln classes, researching specific CVE patterns, or building exploit dev knowledge."
+      "description": "Reference for classifying vulnerabilities: memory corruption (stack and heap overflow, OOB read, use-after-free and double free, integer overflow, format string, type confusion, uninitialized memory, NULL dereference), kernel-specific classes (missing user-pointer validation, double fetch, refcount bugs) and logic classes. For each class: how to spot it in source and in sanitizer output, the primitive it gives, and a well-documented CVE (Heartbleed, Baron Samedit, Dirty Pipe, CVE-2024-1086, SIGRed, AFD.sys CVE-2023-21768). Includes CVSS v3.1 vs v4.0 differences and a rule to run public PoCs only in isolated VMs. Use when classifying a bug or finding a comparable CVE."
     },
     {
       "name": "offensive-advanced-redteam",
@@ -274,19 +274,19 @@
       "name": "offensive-edr-evasion",
       "category": "infrastructure",
       "path": "Skills/infrastructure/offensive-edr-evasion/SKILL.md",
-      "description": "EDR evasion offensive checklist: hook unhooking (user/kernel), direct syscalls, PPID spoofing, process injection variants, AMSI bypass, ETW patching, memory encryption, and behavior-based evasion. Use when planning EDR bypass during red team engagements or researching AV/EDR evasion techniques."
+      "description": "EDR evasion reference catalogue for authorized red-team engagements: what Windows sensors see (kernel callbacks, object and registry callbacks, minifilters, WFP, ETW Threat Intelligence, user-mode ETW, AMSI, ntdll hooks, memory and call-stack scanning), how to enumerate them read-only, and a technique table (unhooking, direct vs indirect syscalls, call-stack spoofing, ETW and AMSI tampering, unmanaged PowerShell, injection variants including PoolParty, threadless, hollowing on 24H2, Herpaderping and Ghosting, sleep obfuscation, BYOVD and the driver blocklist, WFP silencing, EDR-Freeze) with status, what still detects it and references, plus Linux io_uring and macOS notes and a lab checklist. Sensor tampering needs explicit ROE approval."
     },
     {
       "name": "offensive-initial-access",
       "category": "infrastructure",
       "path": "Skills/infrastructure/offensive-initial-access/SKILL.md",
-      "description": "Initial access techniques checklist: phishing (spear/smishing), credential stuffing, exposed service exploitation, supply chain attacks, watering hole, VPN/RDP brute force, public-facing application exploitation. Maps to MITRE ATT&CK TA0001. Use when planning initial access phases of red team engagements."
+      "description": "Initial access for authorized red-team and pentest engagements: a scope gate (written ROE; no phishing or credential attacks on bug bounty unless allowed; no criminal markets or credential stuffing), vector selection (edge devices, public web apps, password spraying, phishing, cloud identity flows, social engineering, supply chain, AI assistants), recent edge-device CVEs checked against CISA KEV (Citrix Bleed 1 and 2, PAN-OS, FortiOS, Ivanti, ToolShell), lockout-aware spraying, the current status of payload formats (MOTW, macros, OneNote, ISO, ms-appinstaller, SmartScreen, Gatekeeper), and current lures (ClickFix/FileFix, device-code phishing, AiTM limits against passkeys). Maps to MITRE ATT&CK TA0001."
     },
     {
       "name": "offensive-shellcode",
       "category": "infrastructure",
       "path": "Skills/infrastructure/offensive-shellcode/SKILL.md",
-      "description": "Shellcode development reference for offensive security engagements. Use when writing custom x86/x64 shellcode, implementing position-independent code (PIC), building shellcode loaders, evading AV/EDR detection, or converting PE files to shellcode. Covers null byte avoidance, API hashing, encoder/decoder patterns, staged vs stageless payloads, Windows PEB traversal, and cross-platform shellcode techniques."
+      "description": "Writing, encoding and testing shellcode for exploit development, CTFs and authorized engagements: position independence (stack strings, RIP-relative and adr addressing), bad-character discovery, staged vs stageless, Linux x86-64 and AArch64 execve and ORW examples (assembled and null-checked), pwntools shellcraft, msfvenom with -b, XOR and alphanumeric encoding, a W^X-respecting test harness, Windows x64 concepts (PEB walk, export parsing, API hashing, calling convention, ARM64 svc and PAC notes), and macOS Apple Silicon (x16/svc #0x80, MAP_JIT). Loaders and EDR evasion are in offensive-edr-evasion. Use when building or debugging shellcode for an exploit."
     },
     {
       "name": "offensive-windows-boundaries",
