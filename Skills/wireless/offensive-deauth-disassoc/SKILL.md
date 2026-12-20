@@ -115,7 +115,6 @@ Use cases:
 | Continuous broadcast deauth | Clear DoS — alert + ticket within minutes |
 | Beacon flood >50/sec | Saturates WIPS dashboards |
 
-Randomize source MAC across burst-and-pause cycles to spread the signal.
 
 ## Engagement Cheatsheet
 
@@ -149,5 +148,4 @@ Document for each test:
 - aireplay-ng documentation
 - mdk4: github.com/aircrack-ng/mdk4
 - IEEE 802.11w-2009 (PMF spec, now folded into 802.11-2020)
-- "Why MAC Address Randomization Doesn't Work" — research on action-frame leakage
 - Source: https://github.com/SnailSploit/offensive-checklist/blob/main/wireless.md

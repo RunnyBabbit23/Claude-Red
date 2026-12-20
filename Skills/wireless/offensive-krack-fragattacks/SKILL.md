@@ -1,6 +1,6 @@
 ---
 name: offensive-krack-fragattacks
-description: "KRACK (CVE-2017-13077..082) and FragAttacks (CVE-2020-24586..588 + 26139-26147) — key reinstallation, fragmentation, and aggregation attacks against WPA2 supplicants. Covers Vanhoef's test scripts, viability against modern patched stacks (mostly mitigated post-2021), residual unpatched embedded devices and IoT vendors, and the practical limitations of these attacks in modern engagements. Use when assessing legacy supplicants, embedded clients, or vendors with poor patch cadence."
+description: "KRACK (CVE-2017-13077 to 13082, 13084, 13086 to 13088) and FragAttacks (CVE-2020-24586..588 + 26139-26147) — key reinstallation, fragmentation, and aggregation attacks against WPA2 supplicants. Covers Vanhoef's test scripts, viability against modern patched stacks (mostly mitigated post-2021), residual unpatched embedded devices and IoT vendors, and the practical limitations of these attacks in modern engagements. Use when assessing legacy supplicants, embedded clients, or vendors with poor patch cadence."
 ---
 
 ## Scope and safety (read first)
@@ -54,9 +54,9 @@ Output identifies which CVE variants the client is vulnerable to.
 ### Practical Outcomes
 
 When successful:
-- Decryption of WPA2-encrypted frames between client and AP
-- TKIP downgrade enables packet injection
-- Recovery of session keys for the duration of the affected key cycle
+- Replay and decryption of frames under CCMP (nonce reuse)
+- Forgery (injection) as well under TKIP and GCMP
+- Full key recovery only in the all-zero key case (wpa_supplicant 2.4/2.5, Android 6.0), which allows decrypting everything
 
 Not a PSK recovery — you don't get the wireless password from KRACK.
 
@@ -93,8 +93,8 @@ sudo ./fragattack.py wlan0 ping I,E,E          # add --ap to test an AP; needs t
 4. Report each vulnerable variant separately with the matching CVE
 
 ```bash
-# Rogue AP that drives the test
-sudo hostapd-mana /tmp/krack_test_ap.conf
+# The test scripts (krackattacks-scripts, fragattacks) ship and start their own patched hostapd;
+# follow the repository README rather than a separate rogue AP
 
 # Force client to associate (deauth from real AP, or social-engineer)
 sudo aireplay-ng --deauth 5 -a <real-BSSID> -c <client-MAC> wlan0mon
@@ -118,7 +118,7 @@ For each vulnerable CVE:
 - Client model + firmware version (be specific)
 - Variant tested + result (vulnerable / patched / partial)
 - Practical impact in the engagement context (decryption only, or injection viable?)
-- Remediation: vendor patch URL, mitigation (WPA3 + PMF blocks most)
+- Remediation: vendor patch URL. Patching is the fix: FragAttacks affect WPA3 as well, and PMF doesn't stop them
 
 ---
 

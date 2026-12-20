@@ -490,7 +490,7 @@ curl -s -X POST https://target.com/graphql \
   -F 0=@malicious.php
 ```
 
-Attack vectors: path traversal via manipulated `map` JSON paths, content-type trust (upload `.php`/`.jsp` and check for magic byte validation), multi-gigabyte uploads for size limit testing, and predictable temp file paths that may be web-accessible before processing.
+Attack vectors: path traversal in the file part's `filename` (the `map` field only maps parts to variables), content-type trust (upload `.php`/`.jsp` and check for magic byte validation), multi-gigabyte uploads for size limit testing, and predictable temp file paths that may be web-accessible before processing.
 
 ---
 
@@ -499,7 +499,7 @@ Attack vectors: path traversal via manipulated `map` JSON paths, content-type tr
 | Attack Category | Detection / Prevention |
 |---|---|
 | Introspection abuse | Disable in production (`introspection: false`). Monitor for `__schema` and `__type` in query logs. |
-| Field suggestion oracle | Disable suggestions (Apollo: custom plugin to strip; Yoga: `maskedErrors`). |
+| Field suggestion oracle | Disable suggestions (Apollo Server: `hideSchemaDetailsFromClientErrors` in recent 4.x, or a plugin; Yoga/Envelop: GraphQL Armor's block-field-suggestions). Yoga's `maskedErrors` masks resolver errors, not validation suggestions. |
 | IDOR via node IDs | Enforce ownership checks in every resolver. Use UUIDs over sequential IDs. |
 | Nested auth gaps | Schema-level authorization directives (`@auth`, `@hasRole`). Checks at every resolver, not just top-level. |
 | SQL / NoSQL injection | Parameterized queries exclusively. Never concatenate user input. |
@@ -511,7 +511,7 @@ Attack vectors: path traversal via manipulated `map` JSON paths, content-type tr
 | File upload abuse | Validate by magic bytes, enforce size limits, store outside web root, re-encode images. |
 | CSRF | Require `Content-Type: application/json`. Reject GET-based mutations. Validate Origin. |
 
-Key hardening tools: **GraphQL Armor** (depth, alias, cost, character limits for Apollo/Yoga/Envelop), **persisted queries** (allowlist known operations, reject ad-hoc queries via APQ with signature enforcement), and WAF rules that parse JSON bodies and inspect the `query` field rather than just URL parameters.
+Key hardening tools: **GraphQL Armor** (depth, alias, cost, character limits for Apollo/Yoga/Envelop), **trusted documents / persisted-query allowlists** (only registered operations run; ad-hoc queries are rejected). Automatic persisted queries (APQ) are a caching feature and accept any query, so they aren't an allowlist, and WAF rules that parse JSON bodies and inspect the `query` field rather than just URL parameters.
 
 ---
 
@@ -563,7 +563,7 @@ SUBSCRIPTIONS
 
 FILE UPLOAD
   Multipart spec           -F operations=... -F map=... -F 0=@file
-  Path traversal           Manipulate map JSON paths
+  Path traversal           ../ in the multipart filename
   Type bypass              Upload executable with benign Content-Type
 
 INFO DISCLOSURE

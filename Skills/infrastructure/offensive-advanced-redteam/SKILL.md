@@ -282,8 +282,8 @@ http-post {
 
 ### Sleep, Jitter, and Beacon Management
 
-Never use a zero sleep interval except during active hands-on-keyboard sessions, and
-even then prefer 1-3 seconds. For idle beacons, use long sleep intervals with high
+Never use a zero sleep interval except briefly during active hands-on-keyboard work;
+otherwise interactive beacons use the 5-10 s tier below. For idle beacons, use long sleep intervals with high
 jitter to defeat statistical analysis of callback timing.
 
 | Beacon Type | Sleep | Jitter | Use Case |
@@ -459,12 +459,14 @@ $f.SetValue($null,$true)
 
 ### ETW Patching
 
-Event Tracing for Windows feeds telemetry to EDR sensors. Patching ETW prevents your
-activity from being logged through this channel.
+Event Tracing for Windows feeds telemetry to EDR sensors. Patching `EtwEventWrite` only
+silences **user-mode** ETW providers in the current process (for example .NET assembly-load
+events); kernel ETW Threat Intelligence and kernel callbacks still see your activity, and
+the patch itself is a common detection.
 
 ```csharp
 // Patch EtwEventWrite in ntdll.dll to neutralize ETW logging
-// Find the function address and overwrite with a RET (xC3)
+// Find the function address and overwrite with a RET (0xC3)
 IntPtr ntdll = GetModuleHandle("ntdll.dll");
 IntPtr etwAddr = GetProcAddress(ntdll, "EtwEventWrite");
 // Change memory protection, write 0xC3 (ret), restore protection
@@ -502,11 +504,11 @@ suspicious.
 
 | LOLBin | Use Case | ATT&CK Technique |
 |--------|----------|------------------|
-| `certutil.exe` | File download, base64 decode | T1105, T1140 |
+| `certutil.exe` | File download, base64 decode (legacy and loud: Defender flags `-urlcache` downloads by default) | T1105, T1140 |
 | `mshta.exe` | Execute HTA payloads | T1218.005 |
 | `rundll32.exe` | Load DLLs, execute exports | T1218.011 |
 | `regsvr32.exe` | Execute scriptlets via COM | T1218.010 |
-| `wmic.exe` | Process creation, lateral movement | T1047 |
+| `wmic.exe` | Process creation, lateral movement (legacy: optional feature, disabled by default since Windows 11 22H2 and absent on new 24H2 installs) | T1047 |
 | `bitsadmin.exe` | File download via BITS | T1197 |
 | `curl.exe` | File download (Windows 10+) | T1105 |
 | `msbuild.exe` | Execute inline C# tasks | T1127.001 |
@@ -612,7 +614,7 @@ Reporting           Narrative, findings, ATT&CK map, debrief       --
 OPSEC RULES (NON-NEGOTIABLE)
   - Team server binds to 127.0.0.1 only; all external access via redirector/tunnel
   - Kill dates on every beacon; no exceptions
-  - Zero-sleep only during active hands-on-keyboard; 60s+ otherwise
+  - Zero-sleep only briefly during hands-on-keyboard; 5-10s interactive, 60s+ idle
   - Encrypt all collected data immediately; never store plaintext credentials
   - Separate infrastructure per tier; burning T1 must not expose T3
   - Strip metadata from all delivered files
@@ -643,11 +645,11 @@ C2 PROFILE CHECKLIST
 
 - MITRE ATT&CK Enterprise Matrix: https://attack.mitre.org/matrices/enterprise/
 - MITRE ATT&CK Navigator: https://mitre-attack.github.io/attack-navigator/
-- Red Team Operations with Cobalt Strike (Raphael Mudge): https://www.cobaltstrike.com/training
+- Cobalt Strike user guide: https://hstechdocs.helpsystems.com/manuals/cobaltstrike/current/userguide/content/topics/welcome_main.htm
 - SpecterOps Red Team Operations courses: https://specterops.io/training
-- CISA Red Team Sharing Guide: https://www.cisa.gov/resources-tools/resources/cisa-red-team-sharing-guide
 - TIBER-EU Framework (threat-intelligence-based ethical red teaming): https://www.ecb.europa.eu/paym/cyber-resilience/tiber-eu/html/index.en.html
 - PTES (Penetration Testing Execution Standard): http://www.pentest-standard.org/
 - LOLBAS Project (Living Off The Land Binaries): https://lolbas-project.github.io/
 - SysWhispers3: https://github.com/klezVirus/SysWhispers3
-- HellsGate / HalosGate: https://github.com/am0nsec/HellsGate
+- HellsGate: https://github.com/am0nsec/HellsGate
+- HalosGate (Sektor7): https://blog.sektor7.net/

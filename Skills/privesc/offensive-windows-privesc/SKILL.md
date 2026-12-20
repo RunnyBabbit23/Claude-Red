@@ -586,7 +586,7 @@ CLEANUP
 - GodPotato: https://github.com/BeichenDream/GodPotato
 - JuicyPotato: https://github.com/ohpe/juicypotato
 - UACME -- UAC bypass methods: https://github.com/hfiref0x/UACME
-- HackTricks Windows Privilege Escalation: https://book.hacktricks.xyz/windows-hardening/windows-local-privilege-escalation
+- HackTricks Windows Privilege Escalation: https://book.hacktricks.wiki/en/windows-hardening/windows-local-privilege-escalation/index.html
 - CVE-2021-34527 (PrintNightmare): https://msrc.microsoft.com/update-guide/vulnerability/CVE-2021-34527
 - MITRE ATT&CK T1548 -- Abuse Elevation Control Mechanism: https://attack.mitre.org/techniques/T1548/
 - MITRE ATT&CK T1574 -- Hijack Execution Flow: https://attack.mitre.org/techniques/T1574/

@@ -400,7 +400,7 @@ async def test_ws_injection(url, token):
 asyncio.run(test_ws_injection("wss://target.example.com/ws/chat", "SESSION_TOKEN"))
 ```
 
-Cross-Site WebSocket Hijacking (CSWSH) verification:
+Cross-Site WebSocket Hijacking (CSWSH) verification. It only matters when the handshake is authenticated by cookies that the browser sends cross-site: the session cookie must be `SameSite=None` (Chromium treats cookies without a SameSite attribute as Lax, which isn't sent on a cross-site WebSocket handshake). Token-in-message or header authentication isn't vulnerable.
 
 ```html
 <!-- Host on attacker-controlled domain -- authorized testing only -->
@@ -587,7 +587,7 @@ When you run these tests, you leave artifacts that defenders and monitoring syst
 
 - **gRPC reflection enumeration** is logged by interceptors. Calls to the reflection service from non-development IPs trigger alerts. Metadata injection attempts appear in gRPC access logs.
 
-- **WebSocket testing** generates connection attempts with unusual Origin headers logged at the load balancer. CSWSH attempts may trigger CSP violation reports.
+- **WebSocket testing** generates connection attempts with unusual Origin headers logged at the load balancer. CSWSH attempts don't trigger the target's CSP reports (the test page is yours); they show up only as unexpected Origin values in handshake logs.
 
 - **SSRF payloads** containing internal IPs or metadata URLs are flagged by WAFs. Outbound connections to unexpected destinations trigger network monitoring alerts.
 

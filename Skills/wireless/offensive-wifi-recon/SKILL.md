@@ -77,7 +77,7 @@ iw reg get
 sudo iw reg set US
 ```
 
-Setting the right regdomain unlocks legitimate channels (US: 1–11 on 2.4, 36–165 on 5; JP adds 12–13 + 184+ DFS) and TX power. **Operate within the regdomain you're authorized to use.**
+Setting the right regdomain unlocks legitimate channels and TX power; set it to the country you're physically in. **Operate within the regdomain you're authorized to use.**
 
 ## Passive Multi-Band Sweep
 
@@ -129,7 +129,7 @@ sudo aireplay-ng --deauth 1 -a AA:BB:CC:DD:EE:FF -c 11:22:33:44:55:66 wlan0mon
 
 ```bash
 sudo kismet -c wlan0mon
-# Open https://localhost:2501 for the dashboard
+# Open http://localhost:2501 for the dashboard (plain HTTP by default)
 ```
 
 Kismet handles GPS integration, plots APs to a map, fingerprints by IE order, identifies probable IoT vendors from OUI prefixes, and tags known-vulnerable models.
@@ -142,7 +142,8 @@ If the engagement permits:
 
 ```bash
 # Export Kismet's .kismet → CSV → Wigle import format
-kismetdb_dump_devices --in capture.kismet --out devices.csv
+kismetdb_dump_devices --in capture.kismet --out devices.json   # JSON
+kismetdb_to_wiglecsv --in capture.kismet --out wigle.csv
 ```
 
 (Wigle aggregates wireless network observations geographically — useful for mapping but check ROE.)

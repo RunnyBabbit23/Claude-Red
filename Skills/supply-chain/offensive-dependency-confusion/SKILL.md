@@ -182,8 +182,9 @@ registry=https://registry.npmjs.org/
 ```ini
 # Slightly better but still vulnerable .npmrc
 registry=https://npm.corp.example.com/
-# Falls back to public npm if the private registry does not have the package
-# or if the public version is higher
+# npm itself never falls back: everything resolves from this one URL. The risk is a
+# proxying registry behind it (Artifactory virtual repo, Nexus group, Verdaccio uplink)
+# that merges private and public sources and can serve a higher public version
 ```
 
 ```bash
@@ -216,9 +217,13 @@ registry=https://registry.npmjs.org/
 
 ```bash
 # Check if the target's npm scope is claimed on public npm
-curl -s "https://registry.npmjs.org/@targetcorp%2ftest-package" | jq '.error'
-# "Not found" means the scope may be unclaimed
-# Try to register the scope on npmjs.org if it is not reserved
+# (a 404 for one scoped package only says that package doesn't exist)
+curl -s -o /dev/null -w '%{http_code}\n' https://registry.npmjs.org/-/org/targetcorp/package
+# 200 = an npm org owns the scope (body lists its public packages); 404 = no org by that
+# name. A user account of the same name also owns the scope, so confirm on
+# npmjs.com/~targetcorp in a browser (the website blocks scripted requests)
+# Report an unclaimed scope; register it only with written authorization
+# (or recommend the client claims it)
 ```
 
 ### npm PoC Package
@@ -604,7 +609,7 @@ curl -s https://pypi.org/pypi/suspicious-package/json | jq -r '.urls[] | select(
 | 2    | Mine GitHub for package manifests and .npmrc       | gh api search/code                  |
 | 3    | Extract names from JS source maps                 | curl, jq                           |
 | 4    | Check public registry availability                | curl against registry APIs          |
-| 5    | Scan with confused                                | `confused -l npm package-lock.json` |
+| 5    | Scan with confused                                | `confused -l npm package.json` |
 | 6    | Start DNS canary listener                         | interactsh-client                   |
 | 7    | Build PoC package (high version, safe callback)   | Custom setup.py / package.json     |
 | 8    | Publish to public registry                        | `npm publish` / `twine upload`      |

@@ -44,8 +44,8 @@ These techniques are for authorized testing only. Before acting on any step agai
 
 ```bash
 # KillerBee suite
-zbstumbler -i 0                 # find Zigbee networks
-zbid                            # ID coordinators
+zbid                            # list KillerBee-compatible capture devices
+zbstumbler -i <device-from-zbid> # find Zigbee networks
 zbdump -c 11 -w zigbee.pcap     # dump channel 11 to pcap
 
 # scapy-dot15d4 for crafted frames
@@ -152,7 +152,7 @@ Attack surface:
 
 ```bash
 # 1. Identify networks + channels
-zbstumbler -i 0
+zbstumbler -i <device-from-zbid>
 
 # 2. Sniff target channel
 zbdump -c <ch> -w cap.pcap

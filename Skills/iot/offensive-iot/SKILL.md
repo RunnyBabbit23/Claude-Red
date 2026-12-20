@@ -226,7 +226,7 @@ Modern devices verify signed bootloaders / kernels. Bypass paths:
 
 - **Downgrade**: flash an older signed image with known kernel-level CVE
 - **Rollback bypass**: anti-rollback fuses not blown → flash older signed
-- **Key extraction**: dump the OTP / fuse contents via vendor tooling, recover signing key
+- **Key extraction**: dump the OTP / fuse contents via vendor tooling. Fuses hold firmware-encryption keys or a **hash of the public** root key, never the signing key; signing keys come from vendor leaks, build servers or test keys left in production
 - **Fault injection**: glitch the signature-check instruction (see below)
 
 ### Fault Injection (Voltage / Clock Glitching)
@@ -246,12 +246,13 @@ Procedure:
 
 | RTOS | Notes |
 |------|-------|
-| FreeRTOS | Single binary, no MMU often → stack overflow → straight RIP control |
+| FreeRTOS | Single binary, no MMU often → stack overflow → straight PC/LR control |
 | Zephyr | MMU/MPU optional; verify isolation actually enabled |
-| ThreadX | Microsoft now, mostly closed |
-| MicroEJ / Mbed OS | Java/C mix — type confusion and JNI bridges |
+| ThreadX | Eclipse ThreadX, open source (MIT) since late 2023 |
+| MicroEJ | Java/C mix — type confusion and native bridges |
+| Mbed OS | C/C++; end of life announced for July 2026, so expect unpatched devices |
 | ESP-IDF (Espressif) | Wi-Fi/BLE stacks, OTA chain, secure boot v2 |
-| QNX | Older versions: pdebug shell on serial = root |
+| QNX | Older versions: `qconn` (TCP 8000) gives unauthenticated remote commands as root; pdebug on serial |
 
 ### MCU Reverse Engineering
 
@@ -260,8 +261,8 @@ Procedure:
 openocd -f interface/jlink.cfg -f target/stm32f4x.cfg \
   -c "init; halt; flash read_bank 0 fw.bin 0 0x100000; exit"
 
-# SAM-BA on Atmel SAM
-sam-ba -p \\.\COM3 -d at91sam7s256 -a "read_flash(0,0x40000,fw.bin)"
+# SAM-BA 3.x on Microchip/Atmel SAM (check `sam-ba -a internalflash -c help` for the device's options)
+sam-ba -p serial:COM3 -d sam4s -a internalflash -c read:fw.bin:0:0x40000
 
 # Ghidra / Binary Ninja with appropriate processor module (ARM Cortex-M, ESP32 Xtensa, AVR, MSP430)
 ```
@@ -314,7 +315,8 @@ S0 security uses fixed network-key derivation; S2 fixes this. Older bulbs / lock
 
 ```bash
 # HackRF / RTL-SDR
-rtl_433 -f 433.92M -A   # auto-decoder for many devices
+rtl_433 -f 433.92M      # decodes hundreds of known protocols
+rtl_433 -f 433.92M -A   # pulse analyzer for unknown signals
 gqrx                     # interactive
 
 # Capture, analyze in Inspectrum, replay with hackrf_transfer
@@ -331,6 +333,8 @@ Targets: garage doors (KeeLoq rolling-code analysis), smart plugs (fixed code = 
 ```python
 from pymodbus.client import ModbusTcpClient
 c = ModbusTcpClient('10.0.0.5', port=502)
+c.connect()
+# unit-id keyword: slave= in older 3.x, device_id= in recent releases
 c.read_holding_registers(0, count=20, slave=1)
 # Writes to a live PLC can cause physical damage. Default to reads; write only on lab
 # or explicitly authorized assets with the operator present.
