@@ -7,6 +7,7 @@ jobs:
   apply:
     if: >
       github.event.issue.pull_request &&
+      github.event.comment.author_association == 'OWNER' &&
       contains(github.event.comment.body, '/apply-optimize')
     runs-on: ubuntu-latest
     permissions:
