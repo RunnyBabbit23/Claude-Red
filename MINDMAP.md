@@ -59,24 +59,20 @@ mindmap
       advanced-redteam
       edr-evasion
       shellcode
-      keylogger-arch
       windows-mitigations
       windows-boundaries
     Exploit-Dev
       exploit-development
-      exploit-dev-course
       basic-exploitation
       crash-analysis
       mitigations
       toctou
     Fuzzing
       fuzzing
-      fuzzing-course
       bug-identification
       vuln-classes
     Recon
       osint
-      osint-methodology
     AI
       ai-security
     Utility
@@ -94,7 +90,7 @@ Use this table to confirm coverage of common offensive surfaces. If a row has no
 
 | Surface | Skill |
 |---|---|
-| Information gathering | `recon/offensive-osint`, `recon/offensive-osint-methodology` |
+| Information gathering | `recon/offensive-osint` |
 | Configuration / deployment | `web/offensive-waf-bypass` |
 | Identity management | `auth/offensive-jwt`, `auth/offensive-oauth` |
 | Authentication | _(planned: `web/auth-bypass`)_ |
@@ -179,7 +175,6 @@ Use this table to confirm coverage of common offensive surfaces. If a row has no
 | Topic | Skill |
 |---|---|
 | Beginner / mitigations off | `exploit-dev/offensive-basic-exploitation` |
-| Course curriculum | `exploit-dev/offensive-exploit-dev-course` |
 | Stack / heap / ROP | `exploit-dev/offensive-exploit-development` |
 | Modern mitigations | `exploit-dev/offensive-mitigations` |
 | Crash triage | `exploit-dev/offensive-crash-analysis` |
@@ -190,7 +185,7 @@ Use this table to confirm coverage of common offensive surfaces. If a row has no
 | Topic | Skill |
 |---|---|
 | Coverage-guided fuzzing | `fuzzing/offensive-fuzzing` |
-| Fuzzing curriculum | `fuzzing/offensive-fuzzing-course` |
+| Fuzzing labs | `fuzzing/offensive-fuzzing` (`references/labs.md`) |
 | Static review patterns | `fuzzing/offensive-bug-identification` |
 | Vuln class taxonomy | `fuzzing/offensive-vuln-classes` |
 
